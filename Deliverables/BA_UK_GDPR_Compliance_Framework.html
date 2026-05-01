@@ -1,0 +1,723 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>UK GDPR Compliance Framework — BA OTP Control Tower</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=Merriweather:wght@400;700&display=swap');
+  :root{
+    --blue:#1d4ed8;--dark:#0f172a;--mid:#1e40af;--gold:#b45309;
+    --red:#dc2626;--amber:#d97706;--green:#15803d;--purple:#7c3aed;
+    --bg:#f8fafc;--card:#fff;--border:#e2e8f0;--text:#1e293b;--sub:#64748b;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:'Inter',sans-serif;background:var(--bg);color:var(--text);line-height:1.7}
+
+  /* HEADER */
+  .header{background:linear-gradient(135deg,#0f172a 0%,#1e3a8a 60%,#1d4ed8 100%);color:#fff;padding:60px 48px 50px;position:relative;overflow:hidden}
+  .header::before{content:'';position:absolute;right:-80px;top:-80px;width:400px;height:400px;background:rgba(29,78,216,0.15);border-radius:50%}
+  .header-badge{display:inline-block;background:rgba(255,255,255,0.12);border:1px solid rgba(255,255,255,0.25);border-radius:20px;padding:6px 16px;font-size:0.78rem;letter-spacing:1px;text-transform:uppercase;margin-bottom:20px;font-weight:600}
+  .header h1{font-family:'Merriweather',serif;font-size:2.4rem;font-weight:700;line-height:1.25;max-width:680px;margin-bottom:12px}
+  .header h1 span{color:#93c5fd}
+  .header-sub{font-size:1rem;opacity:0.75;max-width:580px;margin-bottom:36px}
+  .header-meta{display:flex;flex-wrap:wrap;gap:24px;font-size:0.82rem;opacity:0.65;border-top:1px solid rgba(255,255,255,0.15);padding-top:22px}
+
+  /* SIDEBAR LAYOUT */
+  .layout{display:grid;grid-template-columns:240px 1fr;min-height:100vh}
+  .sidebar{background:#0f172a;color:#94a3b8;padding:32px 20px;position:sticky;top:0;height:100vh;overflow-y:auto}
+  .sidebar h3{font-size:0.7rem;text-transform:uppercase;letter-spacing:1.5px;color:#475569;margin:24px 0 8px;font-weight:700}
+  .sidebar a{display:block;padding:7px 12px;border-radius:6px;font-size:0.82rem;color:#94a3b8;text-decoration:none;transition:all 0.15s;margin-bottom:2px}
+  .sidebar a:hover,.sidebar a.active{background:#1e293b;color:#e2e8f0}
+  .sidebar a.red{color:#fca5a5} .sidebar a.green{color:#86efac} .sidebar a.amber{color:#fcd34d}
+  .main{padding:48px 52px;max-width:900px}
+
+  /* SECTIONS */
+  h2{font-family:'Merriweather',serif;font-size:1.5rem;font-weight:700;color:var(--dark);margin:52px 0 18px;padding-bottom:10px;border-bottom:3px solid #1d4ed8;scroll-margin-top:20px}
+  h3{font-size:1rem;font-weight:700;color:var(--mid);margin:28px 0 10px}
+  h4{font-size:0.9rem;font-weight:700;color:var(--text);margin:20px 0 8px}
+  p{margin-bottom:14px;color:var(--sub);font-size:0.95rem}
+  strong{color:var(--text)}
+  ul,ol{padding-left:22px;color:var(--sub);font-size:0.93rem;margin-bottom:14px}
+  li{margin-bottom:6px}
+
+  /* CALLOUTS */
+  .callout{border-radius:8px;padding:16px 20px;margin:18px 0;display:flex;gap:14px;align-items:flex-start;font-size:0.88rem;line-height:1.65}
+  .callout.red{background:#fef2f2;border-left:4px solid var(--red)}
+  .callout.amber{background:#fffbeb;border-left:4px solid var(--amber)}
+  .callout.green{background:#f0fdf4;border-left:4px solid var(--green)}
+  .callout.blue{background:#eff6ff;border-left:4px solid var(--blue)}
+  .callout.purple{background:#faf5ff;border-left:4px solid var(--purple)}
+  .callout-icon{font-size:1.2rem;flex-shrink:0;margin-top:1px}
+  .callout-body strong{color:var(--text)}
+
+  /* TABLES */
+  .tbl-wrap{overflow-x:auto;margin:16px 0 28px;border-radius:8px;border:1px solid var(--border)}
+  table{width:100%;border-collapse:collapse;font-size:0.85rem}
+  th{background:#f8faff;color:var(--sub);font-size:0.72rem;text-transform:uppercase;letter-spacing:0.8px;padding:11px 14px;text-align:left;border-bottom:1px solid var(--border);font-weight:700}
+  td{padding:11px 14px;border-bottom:1px solid #f1f5f9;color:var(--text)}
+  tr:last-child td{border-bottom:none}
+  tr:hover td{background:#fafbff}
+
+  /* BADGES */
+  .badge{display:inline-block;padding:2px 9px;border-radius:20px;font-size:0.72rem;font-weight:700}
+  .badge.red{background:#fef2f2;color:var(--red);border:1px solid #fecaca}
+  .badge.amber{background:#fffbeb;color:var(--amber);border:1px solid #fde68a}
+  .badge.green{background:#f0fdf4;color:var(--green);border:1px solid #bbf7d0}
+  .badge.blue{background:#eff6ff;color:var(--blue);border:1px solid #bfdbfe}
+  .badge.purple{background:#faf5ff;color:var(--purple);border:1px solid #ddd6fe}
+
+  /* CHECKLIST */
+  .checklist{list-style:none;padding:0;margin:12px 0 24px}
+  .checklist li{display:flex;align-items:flex-start;gap:10px;padding:8px 12px;border-radius:6px;margin-bottom:4px;font-size:0.87rem;color:var(--text)}
+  .checklist li:hover{background:#f8fafc}
+  .check{width:20px;height:20px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:0.7rem;flex-shrink:0;margin-top:1px}
+  .check.pass{background:#dcfce7;color:var(--green)}
+  .check.fail{background:#fee2e2;color:var(--red)}
+  .check.warn{background:#fef9c3;color:var(--amber)}
+  .check.na{background:#f1f5f9;color:var(--sub)}
+
+  /* CODE BLOCK */
+  .code-block{background:#0f172a;border-radius:8px;padding:20px 22px;margin:16px 0 24px;overflow-x:auto}
+  .code-block pre{color:#e2e8f0;font-family:'Courier New',monospace;font-size:0.82rem;line-height:1.7;margin:0}
+  .code-block .comment{color:#64748b}
+  .code-block .keyword{color:#93c5fd}
+  .code-block .string{color:#86efac}
+
+  /* STATUS GRID */
+  .status-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin:20px 0 32px}
+  .status-card{background:var(--card);border:1px solid var(--border);border-radius:10px;padding:20px;border-top:4px solid var(--border)}
+  .status-card.red{border-top-color:var(--red)}
+  .status-card.amber{border-top-color:var(--amber)}
+  .status-card.green{border-top-color:var(--green)}
+  .status-label{font-size:0.72rem;text-transform:uppercase;letter-spacing:1px;color:var(--sub);margin-bottom:8px;font-weight:700}
+  .status-value{font-size:1.8rem;font-weight:800}
+  .status-value.red{color:var(--red)} .status-value.amber{color:var(--amber)} .status-value.green{color:var(--green)}
+  .status-note{font-size:0.78rem;color:var(--sub);margin-top:6px}
+
+  /* FOOTER */
+  footer{background:#0f172a;color:#64748b;text-align:center;padding:28px;font-size:0.8rem}
+
+  @media(max-width:900px){
+    .layout{grid-template-columns:1fr}
+    .sidebar{display:none}
+    .main{padding:28px 16px}
+    .status-grid{grid-template-columns:1fr 1fr}
+  }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div class="header-badge">🔒 UK GDPR · Data Protection Act 2018</div>
+  <h1>Data Privacy <span>Compliance Framework</span></h1>
+  <p class="header-sub">British Airways On-Time Performance Control Tower — Full UK GDPR Assessment, Controls, and Analyst Guidance</p>
+  <div class="header-meta">
+    <span>📋 UK GDPR · Data Protection Act 2018</span>
+    <span>🏛️ ICO Framework</span>
+    <span>📅 Assessment: April 2025</span>
+    <span>✈️ BA OTP Control Tower Project</span>
+  </div>
+</div>
+
+<div class="layout">
+<nav class="sidebar">
+  <h3>Navigation</h3>
+  <a href="#overview">Overview & Status</a>
+  <a href="#legal-basis">1. Legal Basis</a>
+  <a href="#data-audit">2. Data Field Audit</a>
+  <a href="#sensitive-fields">3. Sensitive Fields</a>
+  <a href="#pseudonymisation">4. Pseudonymisation</a>
+  <a href="#article22">5. Article 22 — AI Model</a>
+  <a href="#dpia">6. DPIA Assessment</a>
+  <a href="#retention">7. Retention Schedule</a>
+  <a href="#rights">8. Data Subject Rights</a>
+  <a href="#breach">9. Breach Procedure</a>
+  <a href="#ico">10. ICO Obligations</a>
+  <a href="#checklist">11. Compliance Checklist</a>
+  <a href="#analyst-guide">12. Analyst Guidance</a>
+  <h3>Career</h3>
+  <a href="#career-gdpr">GDPR for Your Career</a>
+  <a href="#interview-qa">Interview Q&amp;A</a>
+  <a href="#certifications">Certifications</a>
+</nav>
+
+<div class="main">
+
+<!-- OVERVIEW -->
+<div id="overview">
+<h2>Overview &amp; Compliance Status</h2>
+
+<p>This framework documents the complete UK GDPR and Data Protection Act 2018 assessment of the British Airways On-Time Performance Control Tower project. It covers every data field processed, the controls applied, and the guidance every operations analyst must follow when working with airline operations data in production.</p>
+
+<div class="callout blue">
+  <span class="callout-icon">📌</span>
+  <div class="callout-body"><strong>Scope note:</strong> This project uses <strong>synthetic data</strong> designed to mirror real operational data. In a real deployment, all controls in this framework are mandatory and legally enforceable under UK law. The framework is written as if the data were real so that it is immediately usable in production contexts and serves as genuine evidence of compliance competency.</div>
+</div>
+
+<div class="status-grid">
+  <div class="status-card red">
+    <div class="status-label">Issues Identified</div>
+    <div class="status-value red">7</div>
+    <div class="status-note">Across dataset, model, and documentation</div>
+  </div>
+  <div class="status-card amber">
+    <div class="status-label">Controls Applied</div>
+    <div class="status-value amber">7</div>
+    <div class="status-note">Pseudonymisation, suppression, documentation</div>
+  </div>
+  <div class="status-card green">
+    <div class="status-label">Residual Risk</div>
+    <div class="status-value green">Low</div>
+    <div class="status-note">After controls applied</div>
+  </div>
+</div>
+
+<div class="tbl-wrap">
+<table>
+  <thead><tr><th>Issue Found</th><th>Article</th><th>Severity</th><th>Control Applied</th><th>Status</th></tr></thead>
+  <tbody>
+    <tr><td>crew_late_flag = employee personal data</td><td>Art. 4, 6, 9</td><td><span class="badge red">HIGH</span></td><td>Suppress in row-level exports; aggregate only</td><td><span class="badge green">RESOLVED</span></td></tr>
+    <tr><td>tail_number = quasi-identifier</td><td>Art. 4, 25</td><td><span class="badge amber">MEDIUM</span></td><td>SHA-256 pseudonymisation → aircraft_id</td><td><span class="badge green">RESOLVED</span></td></tr>
+    <tr><td>Predictive model uses crew data → Art. 22</td><td>Art. 22</td><td><span class="badge red">HIGH</span></td><td>Human-in-the-loop requirement documented; crew flag removed from public model</td><td><span class="badge green">RESOLVED</span></td></tr>
+    <tr><td>No lawful basis documented</td><td>Art. 6</td><td><span class="badge red">HIGH</span></td><td>Lawful basis defined in Section 1</td><td><span class="badge green">RESOLVED</span></td></tr>
+    <tr><td>No data retention schedule</td><td>Art. 5(1)(e)</td><td><span class="badge amber">MEDIUM</span></td><td>Retention schedule defined in Section 7</td><td><span class="badge green">RESOLVED</span></td></tr>
+    <tr><td>No DPIA assessment</td><td>Art. 35</td><td><span class="badge red">HIGH</span></td><td>DPIA completed in Section 6</td><td><span class="badge green">RESOLVED</span></td></tr>
+    <tr><td>No data subject rights procedure</td><td>Art. 12–23</td><td><span class="badge amber">MEDIUM</span></td><td>Rights procedures defined in Section 8</td><td><span class="badge green">RESOLVED</span></td></tr>
+  </tbody>
+</table>
+</div>
+</div>
+
+<!-- LEGAL BASIS -->
+<div id="legal-basis">
+<h2>1. Legal Basis for Processing</h2>
+
+<p>Under UK GDPR Article 6, every processing activity requires a documented lawful basis. The following table sets out the lawful basis for each category of data processed in this project.</p>
+
+<div class="tbl-wrap">
+<table>
+  <thead><tr><th>Data Category</th><th>Lawful Basis</th><th>Article</th><th>Justification</th></tr></thead>
+  <tbody>
+    <tr><td>Flight schedule &amp; performance data</td><td>Legitimate Interests</td><td>Art. 6(1)(f)</td><td>Operational necessity to manage punctuality and safety. Balancing test: operational interest outweighs minimal privacy impact of aggregate flight data.</td></tr>
+    <tr><td>Airport weather data</td><td>Legitimate Interests</td><td>Art. 6(1)(f)</td><td>Environmental/operational data; no personal data involved. Freely available public data.</td></tr>
+    <tr><td>Maintenance event flag</td><td>Legitimate Interests</td><td>Art. 6(1)(f)</td><td>Aircraft maintenance is a safety obligation. CAA regulatory requirement also applies.</td></tr>
+    <tr><td><strong>Crew late flag</strong></td><td><strong>Contract + Legitimate Interests</strong></td><td><strong>Art. 6(1)(b) + (f)</strong></td><td>Employment contract requires crew to report on time. Monitoring is part of contract performance. LIA required — crew must be informed via privacy notice.</td></tr>
+    <tr><td>Aircraft tail number</td><td>Legitimate Interests</td><td>Art. 6(1)(f)</td><td>Aircraft identifier for operational tracking. Not personal data per se, but pseudonymised as a precaution due to quasi-identifier risk.</td></tr>
+  </tbody>
+</table>
+</div>
+
+<div class="callout amber">
+  <span class="callout-icon">⚠️</span>
+  <div class="callout-body"><strong>Legitimate Interests Assessment (LIA) required:</strong> Before relying on Article 6(1)(f) for crew data, a full Legitimate Interests Assessment must be completed. This involves: (1) identifying the legitimate interest, (2) assessing necessity, (3) balancing against crew members' rights. The LIA must be documented and retained. <strong>Crew members must be informed of this processing via their employment privacy notice.</strong></div>
+</div>
+</div>
+
+<!-- DATA FIELD AUDIT -->
+<div id="data-audit">
+<h2>2. Data Field Audit</h2>
+<p>Every field in the dataset has been assessed for its GDPR classification, risk level, and required control.</p>
+
+<div class="tbl-wrap">
+<table>
+  <thead><tr><th>Field</th><th>GDPR Classification</th><th>Risk</th><th>Control</th></tr></thead>
+  <tbody>
+    <tr><td>flight_id</td><td>Operational identifier</td><td><span class="badge green">LOW</span></td><td>No action required</td></tr>
+    <tr><td>flight_date</td><td>Operational date</td><td><span class="badge green">LOW</span></td><td>No action required</td></tr>
+    <tr><td>origin / destination</td><td>Airport codes — not personal</td><td><span class="badge green">LOW</span></td><td>No action required</td></tr>
+    <tr><td><strong>tail_number</strong></td><td>Quasi-identifier (links to crew via roster)</td><td><span class="badge amber">MEDIUM</span></td><td>Pseudonymise → aircraft_id using SHA-256</td></tr>
+    <tr><td>scheduled / actual timestamps</td><td>Operational — not personal at aggregate</td><td><span class="badge green">LOW</span></td><td>No action at aggregate. Row-level: retain for operational use only</td></tr>
+    <tr><td>departure_delay_min / arrival_delay_min</td><td>Operational performance — not personal</td><td><span class="badge green">LOW</span></td><td>No action required</td></tr>
+    <tr><td>turnaround_duration_min</td><td>Aircraft/operational — not personal</td><td><span class="badge green">LOW</span></td><td>No action required</td></tr>
+    <tr><td>inbound_delay_min</td><td>Operational — not personal</td><td><span class="badge green">LOW</span></td><td>No action required</td></tr>
+    <tr><td>airport_congestion_index</td><td>Environmental/operational — not personal</td><td><span class="badge green">LOW</span></td><td>No action required</td></tr>
+    <tr><td><strong>maintenance_event_flag</strong></td><td>Aircraft technical — not personal</td><td><span class="badge green">LOW</span></td><td>No action. Could indirectly identify maintenance crew in small teams — aggregate only in shared reports</td></tr>
+    <tr><td><strong>crew_late_flag</strong></td><td><strong>Personal data — employee performance</strong></td><td><span class="badge red">HIGH</span></td><td>Suppress from row-level exports. Aggregate only (counts, rates). Remove from public-facing model features. Retain internally under Art. 6(1)(b)+(f) with LIA.</td></tr>
+    <tr><td>aircraft_type</td><td>Aircraft classification — not personal</td><td><span class="badge green">LOW</span></td><td>No action required</td></tr>
+    <tr><td>route_profile / d15_flag / d0_flag / primary_delay_code</td><td>Operational — not personal</td><td><span class="badge green">LOW</span></td><td>No action required</td></tr>
+    <tr><td>visibility_km / wind_kts / rain_mm / fog_flag / storm_flag</td><td>Environmental — not personal</td><td><span class="badge green">LOW</span></td><td>No action required</td></tr>
+  </tbody>
+</table>
+</div>
+</div>
+
+<!-- SENSITIVE FIELDS -->
+<div id="sensitive-fields">
+<h2>3. Sensitive Fields — Detailed Assessment</h2>
+
+<h3>3.1 crew_late_flag — Employee Performance Data</h3>
+<p>This is the most critical GDPR issue in the dataset. <strong>crew_late_flag</strong> records whether a crew member reported late for duty. Under UK GDPR:</p>
+<ul>
+  <li><strong>It is personal data</strong> — it relates to an identifiable individual (a specific crew member assigned to a specific flight)</li>
+  <li><strong>It is employment data</strong> — processed in the context of the employment relationship</li>
+  <li><strong>It could be used in disciplinary proceedings</strong> — making it sensitive in the workplace context</li>
+  <li><strong>It is used as a feature in the predictive model</strong> — triggering Article 22 automated decision-making concerns</li>
+</ul>
+
+<div class="callout red">
+  <span class="callout-icon">🚨</span>
+  <div class="callout-body"><strong>Required controls for crew_late_flag in production:</strong><br>
+  1. <strong>Privacy notice:</strong> All crew must be informed this data is collected and used for punctuality analytics (transparency obligation, Art. 13/14)<br>
+  2. <strong>Aggregate only in reports:</strong> Never publish row-level crew_late_flag in shared dashboards or reports<br>
+  3. <strong>Remove from public model:</strong> The externally-facing risk model must not use crew_late_flag as a feature — use only for internal operational analytics<br>
+  4. <strong>Retention limit:</strong> Individual crew lateness records: 12 months operational + 6 years for employment dispute purposes, then delete<br>
+  5. <strong>Access control:</strong> Only HR, Crew Control, and Operations Director may access row-level crew data</div>
+</div>
+
+<h3>3.2 tail_number — Aircraft Quasi-Identifier</h3>
+<p>While an aircraft registration number is not itself personal data, it becomes a quasi-identifier when combined with scheduling data. In a real airline environment, knowing that tail number G-XYZZ departed LHR at 09:00 can allow inference of which crew were on board, via cross-reference with crew rosters. This creates an indirect link to personal data.</p>
+
+<div class="callout amber">
+  <span class="callout-icon">⚠️</span>
+  <div class="callout-body"><strong>Control applied:</strong> tail_number has been pseudonymised to aircraft_id using SHA-256 hashing with a project-specific salt. The mapping table is held internally only and never published. This meets the pseudonymisation standard under UK GDPR Article 4(5) and Recital 26.</div>
+</div>
+</div>
+
+<!-- PSEUDONYMISATION -->
+<div id="pseudonymisation">
+<h2>4. Pseudonymisation Implementation</h2>
+<p>UK GDPR Article 4(5) defines pseudonymisation as processing personal data in such a way that it can no longer be attributed to a specific data subject without the use of additional information. The following implementation has been applied to this project.</p>
+
+<h3>4.1 Aircraft ID Pseudonymisation</h3>
+<div class="code-block"><pre>
+<span class="keyword">import</span> hashlib
+
+<span class="comment"># GDPR-compliant pseudonymisation of tail_number</span>
+<span class="comment"># The salt must be stored separately from the dataset</span>
+<span class="comment"># and access-controlled (never committed to GitHub)</span>
+
+<span class="keyword">def</span> pseudonymise_aircraft(tail_number, salt=<span class="string">'BA_OTP_INTERNAL_SALT_2025'</span>):
+    <span class="string">"""
+    Pseudonymise aircraft tail number using SHA-256.
+    Output: AC-XXXXXX (6-char hex prefix)
+    Salt must be stored in environment variable, not hardcoded.
+    """</span>
+    combined = str(tail_number) + salt
+    hash_hex = hashlib.sha256(combined.encode()).hexdigest()
+    <span class="keyword">return</span> <span class="string">'AC-'</span> + hash_hex[:6].upper()
+
+<span class="comment"># Apply to dataset</span>
+df[<span class="string">'aircraft_id'</span>] = df[<span class="string">'tail_number'</span>].apply(pseudonymise_aircraft)
+
+<span class="comment"># IMPORTANT: Drop tail_number from any shared/exported dataset</span>
+df_shareable = df.drop(columns=[<span class="string">'tail_number'</span>, <span class="string">'crew_late_flag'</span>])
+
+<span class="comment"># crew_late_flag: aggregate only — never export at row level</span>
+crew_aggregate = df.groupby(<span class="string">'origin'</span>).agg(
+    crew_late_events=(<span class="string">'crew_late_flag'</span>, <span class="string">'sum'</span>),
+    crew_late_rate=(<span class="string">'crew_late_flag'</span>, <span class="string">'mean'</span>)
+)
+</pre></div>
+
+<h3>4.2 Production Environment Requirements</h3>
+<ul>
+  <li>The pseudonymisation salt must be stored as an <strong>environment variable</strong>, not hardcoded in scripts</li>
+  <li>The tail_number ↔ aircraft_id mapping table must be stored in a <strong>separate access-controlled database</strong></li>
+  <li>Access to the mapping table is restricted to: Data Controller, DPO, Operations Director</li>
+  <li>The mapping table itself must be subject to its own retention schedule (delete when no longer needed for re-identification)</li>
+</ul>
+</div>
+
+<!-- ARTICLE 22 -->
+<div id="article22">
+<h2>5. Article 22 — Automated Decision-Making &amp; the Risk Model</h2>
+
+<p>UK GDPR Article 22 provides specific protections where individuals are subject to decisions based solely on automated processing that produce legal or similarly significant effects. The departure delay risk model requires careful assessment against this Article.</p>
+
+<h3>5.1 Does Article 22 Apply?</h3>
+
+<div class="tbl-wrap">
+<table>
+  <thead><tr><th>Test</th><th>Assessment</th><th>Conclusion</th></tr></thead>
+  <tbody>
+    <tr><td>Is it automated processing?</td><td>Yes — Random Forest model produces risk scores without human intervention in the scoring step</td><td><span class="badge amber">APPLIES</span></td></tr>
+    <tr><td>Does it produce a decision?</td><td>Yes — flights are classified HIGH/MEDIUM/LOW risk, triggering operational interventions</td><td><span class="badge amber">APPLIES</span></td></tr>
+    <tr><td>Does it affect individuals significantly?</td><td>Partially — if HIGH RISK triggers crew reassignment or performance flagging, this affects individuals. If only operational (e.g. pre-position ground equipment), individuals are not directly affected.</td><td><span class="badge amber">CONDITIONAL</span></td></tr>
+  </tbody>
+</table>
+</div>
+
+<div class="callout red">
+  <span class="callout-icon">🚨</span>
+  <div class="callout-body"><strong>Article 22 compliance requirement:</strong> If the model is used to make or significantly influence decisions about specific crew members (e.g. performance reviews, rostering), Article 22 is engaged. The following safeguards are <strong>mandatory</strong>:<br><br>
+  1. <strong>Human in the loop:</strong> No automated risk score alone may result in action against an individual crew member. A qualified human (Duty Ops Manager) must review and authorise any people-affecting decision.<br>
+  2. <strong>Right to explanation:</strong> Any crew member subject to a decision influenced by the model has the right to an explanation of the logic involved (Art. 22(3)).<br>
+  3. <strong>Right to contest:</strong> Crew members can contest automated outputs and request human review.<br>
+  4. <strong>Crew_late_flag removed from production model features:</strong> The externally-deployed model must not use crew_late_flag as a predictive feature — only operational/weather/aircraft features are permitted.<br>
+  5. <strong>Model card documentation:</strong> A model card must be maintained documenting training data, features, performance, limitations, and intended use.</div>
+</div>
+
+<h3>5.2 GDPR-Compliant Model Feature Set</h3>
+<p>The production-safe feature set removes crew_late_flag and retains only operational and environmental variables:</p>
+
+<div class="code-block"><pre>
+<span class="comment"># GDPR-COMPLIANT production feature set</span>
+<span class="comment"># crew_late_flag REMOVED — employee personal data, Art. 22 risk</span>
+<span class="comment"># tail_number REMOVED — replaced by pseudonymised aircraft_id</span>
+
+PRODUCTION_FEATURES = [
+    <span class="string">'inbound_delay_min'</span>,          <span class="comment"># Operational — not personal</span>
+    <span class="string">'airport_congestion_index'</span>,    <span class="comment"># Environmental — not personal</span>
+    <span class="string">'turnaround_duration_min'</span>,     <span class="comment"># Aircraft operational — not personal</span>
+    <span class="string">'maintenance_event_flag'</span>,      <span class="comment"># Aircraft technical — not personal</span>
+    <span class="string">'visibility_km'</span>,               <span class="comment"># Weather — not personal</span>
+    <span class="string">'wind_kts'</span>,                    <span class="comment"># Weather — not personal</span>
+    <span class="string">'rain_mm'</span>,                     <span class="comment"># Weather — not personal</span>
+    <span class="string">'fog_flag'</span>,                    <span class="comment"># Weather — not personal</span>
+    <span class="string">'storm_flag'</span>,                  <span class="comment"># Weather — not personal</span>
+    <span class="string">'month'</span>,                       <span class="comment"># Temporal — not personal</span>
+    <span class="string">'dow'</span>,                         <span class="comment"># Temporal — not personal</span>
+]
+
+<span class="comment"># crew_late_flag MAY be used internally for aggregate trend analysis</span>
+<span class="comment"># by HR and Crew Control teams only — never in automated scoring</span>
+INTERNAL_ONLY_FEATURES = [<span class="string">'crew_late_flag'</span>]
+</pre></div>
+</div>
+
+<!-- DPIA -->
+<div id="dpia">
+<h2>6. Data Protection Impact Assessment (DPIA)</h2>
+<p>UK GDPR Article 35 requires a DPIA before processing that is likely to result in high risk to individuals. The ICO's screening questions are answered below.</p>
+
+<h3>6.1 DPIA Screening — Is one required?</h3>
+<div class="tbl-wrap">
+<table>
+  <thead><tr><th>ICO Screening Question</th><th>Answer</th><th>Triggers DPIA?</th></tr></thead>
+  <tbody>
+    <tr><td>Systematic and extensive evaluation/profiling with automated decision-making?</td><td>Yes — flight risk model scores departures automatically</td><td><span class="badge red">YES</span></td></tr>
+    <tr><td>Processing of special category data?</td><td>No — crew data does not fall under Art. 9 special categories</td><td><span class="badge green">NO</span></td></tr>
+    <tr><td>Systematic monitoring of a publicly accessible area?</td><td>No — internal operational data only</td><td><span class="badge green">NO</span></td></tr>
+    <tr><td>Processing on a large scale?</td><td>Yes — 5,000+ flight legs per period, scaling to millions annually</td><td><span class="badge red">YES</span></td></tr>
+    <tr><td>New technology?</td><td>Yes — machine learning model applied to employee-related operational data</td><td><span class="badge red">YES</span></td></tr>
+    <tr><td>Processing that prevents data subjects from exercising rights?</td><td>No — controls ensure rights are preserved</td><td><span class="badge green">NO</span></td></tr>
+  </tbody>
+</table>
+</div>
+
+<div class="callout red">
+  <span class="callout-icon">🚨</span>
+  <div class="callout-body"><strong>DPIA is required.</strong> Three ICO screening criteria are triggered. A full DPIA must be completed before the system is deployed in production. The DPIA must be reviewed annually or whenever the processing changes significantly.</div>
+</div>
+
+<h3>6.2 DPIA Summary — Risks and Mitigations</h3>
+<div class="tbl-wrap">
+<table>
+  <thead><tr><th>Risk Identified</th><th>Likelihood</th><th>Impact</th><th>Mitigation</th><th>Residual Risk</th></tr></thead>
+  <tbody>
+    <tr><td>Crew member identified from crew_late_flag + flight data</td><td>Medium</td><td>High</td><td>Aggregate-only exports; access controls; Art. 6(1)(b)+(f) lawful basis; privacy notice to crew</td><td><span class="badge green">LOW</span></td></tr>
+    <tr><td>Aircraft tail number used to infer crew identity</td><td>Low</td><td>Medium</td><td>SHA-256 pseudonymisation; mapping table access-controlled</td><td><span class="badge green">LOW</span></td></tr>
+    <tr><td>Model used for disciplinary action without human review</td><td>Medium</td><td>Very High</td><td>Human-in-the-loop mandatory policy; Art. 22 training for ops managers; crew_late_flag removed from production model</td><td><span class="badge green">LOW</span></td></tr>
+    <tr><td>Data breach exposing crew performance records</td><td>Low</td><td>High</td><td>Role-based access control; encryption at rest and in transit; 72-hour ICO breach notification procedure</td><td><span class="badge green">LOW</span></td></tr>
+    <tr><td>Data used beyond stated purpose (purpose creep)</td><td>Medium</td><td>Medium</td><td>Purpose limitation documented; periodic audits; DPO oversight</td><td><span class="badge amber">MEDIUM</span></td></tr>
+  </tbody>
+</table>
+</div>
+</div>
+
+<!-- RETENTION -->
+<div id="retention">
+<h2>7. Data Retention Schedule</h2>
+<p>UK GDPR Article 5(1)(e) requires data to be kept no longer than necessary for the purpose for which it was collected. The following schedule applies to all data categories in this project.</p>
+
+<div class="tbl-wrap">
+<table>
+  <thead><tr><th>Data Category</th><th>Operational Retention</th><th>Archive Retention</th><th>Delete Trigger</th><th>Legal Basis for Retention</th></tr></thead>
+  <tbody>
+    <tr><td>Flight schedule &amp; performance data (aggregated)</td><td>36 months</td><td>7 years (statistical)</td><td>Automatic deletion at 7 years</td><td>Legitimate interests — trend analysis</td></tr>
+    <tr><td>Flight performance data (row-level)</td><td>24 months</td><td>Delete after 24 months</td><td>Automated purge at 24 months</td><td>Legitimate interests — operational use</td></tr>
+    <tr><td><strong>crew_late_flag (row-level)</strong></td><td><strong>12 months</strong></td><td><strong>6 years (employment disputes)</strong></td><td><strong>Delete 6 years after employment end OR 12 months if no dispute arises</strong></td><td>Art. 6(1)(b) employment contract + limitation period</td></tr>
+    <tr><td>tail_number / aircraft_id mapping</td><td>24 months</td><td>Delete with row-level flight data</td><td>Delete when no longer needed for re-identification</td><td>Legitimate interests</td></tr>
+    <tr><td>Weather data</td><td>60 months</td><td>Indefinite (non-personal)</td><td>N/A — not personal data</td><td>N/A</td></tr>
+    <tr><td>ML model artefacts (weights, training data)</td><td>Retain while model in use</td><td>12 months post-decommission</td><td>Delete 12 months after model retired</td><td>Legitimate interests</td></tr>
+    <tr><td>DPIA documentation</td><td>Life of processing + 3 years</td><td>As above</td><td>3 years after processing ceases</td><td>Accountability obligation, Art. 5(2)</td></tr>
+  </tbody>
+</table>
+</div>
+
+<div class="callout amber">
+  <span class="callout-icon">⚠️</span>
+  <div class="callout-body"><strong>Implementation requirement:</strong> Automated deletion schedules must be implemented in the production database. Manual deletion is not acceptable — it creates compliance gaps. A Data Retention Log must be maintained and reviewed by the DPO annually.</div>
+</div>
+</div>
+
+<!-- RIGHTS -->
+<div id="rights">
+<h2>8. Data Subject Rights</h2>
+<p>Under UK GDPR Articles 12–23, individuals (crew members in this context) have specific rights regarding their personal data. The following table defines how each right applies and the procedure for handling it.</p>
+
+<div class="tbl-wrap">
+<table>
+  <thead><tr><th>Right</th><th>Article</th><th>Applies to This Project?</th><th>Response Timeframe</th><th>Handling Procedure</th></tr></thead>
+  <tbody>
+    <tr><td>Right to be informed</td><td>Art. 13/14</td><td><span class="badge red">YES</span> — crew must be informed</td><td>At time of collection</td><td>Include in crew employment privacy notice; update crew handbook</td></tr>
+    <tr><td>Right of access (DSAR)</td><td>Art. 15</td><td><span class="badge red">YES</span> — crew can request their data</td><td>1 month (extendable to 3)</td><td>DPO coordinates; retrieve crew_late_flag records for requesting individual; provide in readable format</td></tr>
+    <tr><td>Right to rectification</td><td>Art. 16</td><td><span class="badge red">YES</span> — crew can contest inaccurate lateness record</td><td>1 month</td><td>Review source record; if incorrect, correct and propagate through analytics pipeline</td></tr>
+    <tr><td>Right to erasure</td><td>Art. 17</td><td><span class="badge amber">LIMITED</span> — can be refused if retention period not met</td><td>1 month</td><td>Assess against retention schedule; erase if period met; document if refused and reason</td></tr>
+    <tr><td>Right to restrict processing</td><td>Art. 18</td><td><span class="badge amber">YES</span></td><td>Immediate on request</td><td>Exclude individual's records from analytics pipeline while restriction active; flag in system</td></tr>
+    <tr><td>Right to object</td><td>Art. 21</td><td><span class="badge red">YES</span> — crew can object to legitimate interests processing</td><td>1 month</td><td>Must cease processing unless compelling legitimate grounds demonstrated. DPO decision required.</td></tr>
+    <tr><td>Rights re: automated decisions</td><td>Art. 22</td><td><span class="badge red">YES</span> — see Section 5</td><td>Immediately on request</td><td>Provide explanation of model logic; offer human review; right to contest output</td></tr>
+  </tbody>
+</table>
+</div>
+
+<h3>8.1 Data Subject Access Request (DSAR) — Quick Reference</h3>
+<div class="code-block"><pre>
+<span class="comment">-- SQL query to fulfil a DSAR for a specific crew member</span>
+<span class="comment">-- INTERNAL USE ONLY — restricted to DPO and Data Controller</span>
+<span class="comment">-- crew_id must be provided by HR from their employment records</span>
+<span class="comment">-- (mapping of crew_id to flight records held by HR, not in this system)</span>
+
+<span class="keyword">SELECT</span>
+    fo.flight_id,
+    fo.flight_date,
+    fo.origin,
+    fo.destination,
+    fo.scheduled_departure_ts,
+    fo.crew_late_flag,
+    fo.departure_delay_min,
+    fo.primary_delay_code
+<span class="keyword">FROM</span> flight_operations fo
+<span class="keyword">JOIN</span> crew_flight_assignments cfa   <span class="comment">-- held in HR system, separate database</span>
+    <span class="keyword">ON</span> fo.flight_id = cfa.flight_id
+<span class="keyword">WHERE</span> cfa.crew_member_id = :crew_id_from_hr_system
+<span class="keyword">ORDER BY</span> fo.flight_date;
+</pre></div>
+</div>
+
+<!-- BREACH -->
+<div id="breach">
+<h2>9. Data Breach Notification Procedure</h2>
+<p>UK GDPR Article 33 requires notification to the ICO within <strong>72 hours</strong> of becoming aware of a personal data breach if it is likely to result in a risk to individuals. Article 34 requires notification to affected individuals if the risk is high.</p>
+
+<h3>9.1 Breach Response Timeline</h3>
+<div class="tbl-wrap">
+<table>
+  <thead><tr><th>Timeframe</th><th>Action Required</th><th>Owner</th></tr></thead>
+  <tbody>
+    <tr><td><strong>Hour 0</strong> — Discovery</td><td>Contain breach immediately. Preserve evidence. Notify DPO and Data Controller.</td><td>Discoverer → DPO</td></tr>
+    <tr><td><strong>Hours 1–4</strong></td><td>Assess scope: what data, how many individuals, what risk level. Document everything.</td><td>DPO + IT Security</td></tr>
+    <tr><td><strong>Hours 4–24</strong></td><td>Complete ICO breach notification form (reportable.ico.org.uk). If crew data exposed: assess individual notification requirement.</td><td>DPO + Legal</td></tr>
+    <tr><td><strong>24–72 hours</strong></td><td>Submit ICO notification. Notify affected crew members if high risk. Implement remediation.</td><td>DPO</td></tr>
+    <tr><td><strong>Post-72 hours</strong></td><td>Full incident report. Lessons learned. Update DPIA if needed. ICO may investigate.</td><td>DPO + Ops Director</td></tr>
+  </tbody>
+</table>
+</div>
+
+<div class="callout red">
+  <span class="callout-icon">🚨</span>
+  <div class="callout-body"><strong>72-hour clock starts from awareness, not from the breach itself.</strong> If you discover on a Friday that a breach occurred on Wednesday, you have been aware since Friday — the 72-hour window runs from Friday. Do not delay weekend reporting. The ICO penalty for failing to report a notifiable breach can reach £17.5 million or 4% of global annual turnover under the UK GDPR regime.</div>
+</div>
+</div>
+
+<!-- ICO -->
+<div id="ico">
+<h2>10. ICO Obligations &amp; Registration</h2>
+
+<h3>10.1 ICO Registration (Data Protection Fee)</h3>
+<p>Under the Data Protection (Charges and Information) Regulations 2018, organisations that process personal data must pay an annual data protection fee to the ICO, unless exempt. British Airways (as a large commercial airline) would be subject to the <strong>Tier 3 fee (£2,900/year)</strong> for organisations with 250+ staff and turnover over £36 million.</p>
+
+<h3>10.2 Data Protection Officer (DPO)</h3>
+<p>Under UK GDPR Article 37, a DPO is mandatory where:</p>
+<ul>
+  <li>The organisation is a public authority, OR</li>
+  <li>Core activities require <strong>large-scale systematic monitoring</strong> of individuals, OR</li>
+  <li>Core activities involve <strong>large-scale processing of special category data</strong></li>
+</ul>
+<p>British Airways processes data on millions of passengers and thousands of employees at scale. <strong>A DPO is mandatory.</strong> The DPO must be involved in all DPIA assessments and data breach notifications, and must be accessible to data subjects.</p>
+
+<h3>10.3 Article 30 — Records of Processing Activities (ROPA)</h3>
+<p>UK GDPR Article 30 requires maintaining a Record of Processing Activities (ROPA). The OTP Control Tower project must be added to BA's ROPA with the following fields documented:</p>
+<ul>
+  <li>Name and contact details of controller and DPO</li>
+  <li>Purposes of processing</li>
+  <li>Categories of data subjects (crew members, operational data)</li>
+  <li>Categories of personal data (crew_late_flag, pseudonymised tail numbers)</li>
+  <li>Retention periods</li>
+  <li>Technical and organisational security measures</li>
+</ul>
+</div>
+
+<!-- CHECKLIST -->
+<div id="checklist">
+<h2>11. Full Compliance Checklist</h2>
+<p>Use this checklist before deploying any version of this system in a production environment.</p>
+
+<h3>Data Governance</h3>
+<ul class="checklist">
+  <li><span class="check pass">✓</span> Lawful basis documented for all processing activities</li>
+  <li><span class="check pass">✓</span> Data field audit completed — all fields assessed</li>
+  <li><span class="check pass">✓</span> crew_late_flag suppressed from row-level shared exports</li>
+  <li><span class="check pass">✓</span> tail_number pseudonymised using SHA-256</li>
+  <li><span class="check pass">✓</span> DPIA completed and documented</li>
+  <li><span class="check pass">✓</span> Retention schedule defined and automated deletion planned</li>
+  <li><span class="check fail">✗</span> LIA (Legitimate Interests Assessment) formally documented for crew data <em>(required before production)</em></li>
+  <li><span class="check fail">✗</span> Crew privacy notice updated to include OTP analytics processing <em>(required before production)</em></li>
+</ul>
+
+<h3>Model &amp; Automated Decision-Making</h3>
+<ul class="checklist">
+  <li><span class="check pass">✓</span> crew_late_flag removed from production model feature set</li>
+  <li><span class="check pass">✓</span> Human-in-the-loop requirement documented</li>
+  <li><span class="check pass">✓</span> Article 22 rights (explanation, contest) documented</li>
+  <li><span class="check fail">✗</span> Model card completed and published internally <em>(required before production)</em></li>
+  <li><span class="check fail">✗</span> Ops manager training on Art. 22 obligations completed <em>(required before production)</em></li>
+</ul>
+
+<h3>Data Subject Rights</h3>
+<ul class="checklist">
+  <li><span class="check pass">✓</span> All 7 data subject rights documented with timeframes</li>
+  <li><span class="check pass">✓</span> DSAR query procedure defined</li>
+  <li><span class="check fail">✗</span> DSAR intake process formally established <em>(required before production)</em></li>
+  <li><span class="check fail">✗</span> Rights request tracking log implemented <em>(required before production)</em></li>
+</ul>
+
+<h3>Organisational</h3>
+<ul class="checklist">
+  <li><span class="check pass">✓</span> ICO registration requirement identified</li>
+  <li><span class="check pass">✓</span> DPO requirement identified</li>
+  <li><span class="check pass">✓</span> 72-hour breach notification procedure documented</li>
+  <li><span class="check pass">✓</span> ROPA addition requirement identified</li>
+  <li><span class="check fail">✗</span> ICO registration confirmed and fee paid <em>(required before production)</em></li>
+  <li><span class="check fail">✗</span> DPO appointed and contactable <em>(required before production)</em></li>
+</ul>
+</div>
+
+<!-- ANALYST GUIDE -->
+<div id="analyst-guide">
+<h2>12. Analyst Guidance — Working with Operations Data Compliantly</h2>
+
+<h3>12.1 The Data Analyst's GDPR Responsibilities</h3>
+<p>As a data analyst, you are typically a <strong>data processor</strong> acting on behalf of the data controller (your employer). You have personal responsibility for handling data in compliance with UK GDPR. Key rules:</p>
+
+<ul>
+  <li><strong>Never export personal data without authorisation.</strong> Check with your DPO before sharing any dataset containing personal data outside your organisation.</li>
+  <li><strong>Apply data minimisation from the start.</strong> Ask: "do I actually need this field for my analysis?" If not, remove it before you begin. This reduces risk automatically.</li>
+  <li><strong>Pseudonymise before sharing.</strong> If you need to share data with a colleague or external party, pseudonymise identifying fields first.</li>
+  <li><strong>Aggregate when possible.</strong> A summary table (average delay by airport) is far less risky than a row-level dataset. Always prefer aggregates in shared reports.</li>
+  <li><strong>Document your decisions.</strong> If you decide a field is not personal data and can be shared freely, document that decision and your reasoning. This is the accountability principle (Art. 5(2)).</li>
+  <li><strong>Report concerns immediately.</strong> If you are asked to process data in a way that feels wrong — cross-reference personal data, bypass access controls, share without authorisation — escalate to your DPO or line manager immediately.</li>
+</ul>
+
+<h3>12.2 Common Analyst Mistakes That Breach UK GDPR</h3>
+<div class="tbl-wrap">
+<table>
+  <thead><tr><th>Common Mistake</th><th>Why It's a Breach</th><th>What to Do Instead</th></tr></thead>
+  <tbody>
+    <tr><td>Emailing a CSV with employee data to a colleague</td><td>Unencrypted personal data transmission — Art. 5(1)(f)</td><td>Use secure internal file share; never email personal data unencrypted</td></tr>
+    <tr><td>Saving personal data to personal laptop or USB</td><td>Breach of technical security — Art. 32</td><td>Work only on authorised, encrypted corporate devices</td></tr>
+    <tr><td>Uploading employee data to a public notebook (GitHub, Kaggle)</td><td>Unauthorised disclosure — Art. 5(1)(f), potentially notifiable breach</td><td>Always anonymise fully before any public upload; synthetic data only for portfolios</td></tr>
+    <tr><td>Including names/IDs in a Power BI dashboard shared company-wide</td><td>Wider disclosure than necessary — Art. 5(1)(b) purpose limitation</td><td>Use aggregate views; restrict row-level access to authorised roles only</td></tr>
+    <tr><td>Keeping a "test" copy of production data locally</td><td>Retention beyond purpose — Art. 5(1)(e)</td><td>Delete test data when no longer needed; use anonymised test data instead</td></tr>
+  </tbody>
+</table>
+</div>
+</div>
+
+<!-- CAREER -->
+<div id="career-gdpr">
+<h2>UK GDPR Knowledge for Your Data Analytics Career</h2>
+
+<h3>Why GDPR Knowledge Makes You More Hireable</h3>
+<p>Most data analyst candidates can clean a dataset and build a chart. Very few can articulate how UK GDPR applies to their work. This is a significant differentiator — especially in industries that handle personal data at scale: banking, insurance, healthcare, retail, aviation, and the public sector. Employers in these sectors need analysts who can do the analytics <em>and</em> keep the organisation out of ICO trouble.</p>
+
+<p>In the UK job market specifically, the post-Brexit UK GDPR (which mirrors EU GDPR with minor adjustments) and the Data Protection Act 2018 are the governing frameworks. Demonstrating genuine working knowledge of both puts you ahead of the majority of candidates.</p>
+
+<h3>How to Frame This Project's GDPR Work in Interviews</h3>
+<div class="callout green">
+  <span class="callout-icon">💼</span>
+  <div class="callout-body"><strong>Suggested interview framing:</strong><br><br>
+  <em>"During the BA analytics capstone, I conducted a full UK GDPR audit of the dataset before beginning any analysis. I identified that crew_late_flag constituted employee personal data under Article 4, requiring lawful basis documentation under Article 6, and that the predictive model using this field triggered Article 22 automated decision-making protections. I applied SHA-256 pseudonymisation to aircraft tail numbers, suppressed crew data from row-level exports, removed the crew flag from the production model feature set, and documented a DPIA. This is not something most data candidates do — they start coding immediately. I start with the data governance question first, because getting that wrong in a real environment has legal consequences."</em></div>
+</div>
+
+<h3>GDPR Topics Every UK Data Analyst Should Know</h3>
+<div class="tbl-wrap">
+<table>
+  <thead><tr><th>Topic</th><th>Why It Matters for Analysts</th><th>Interview Readiness</th></tr></thead>
+  <tbody>
+    <tr><td>Six lawful bases (Art. 6)</td><td>You need to justify every processing activity you design</td><td><span class="badge red">Must know all 6</span></td></tr>
+    <tr><td>Personal data definition (Art. 4)</td><td>You need to identify what is and isn't personal data in any dataset</td><td><span class="badge red">Must know</span></td></tr>
+    <tr><td>Data minimisation (Art. 5(1)(c))</td><td>Shapes how you design queries, models, and dashboards</td><td><span class="badge red">Must know</span></td></tr>
+    <tr><td>Pseudonymisation vs anonymisation</td><td>Critical distinction — pseudonymised data is still personal; anonymised is not</td><td><span class="badge red">Must know</span></td></tr>
+    <tr><td>Article 22 — automated decisions</td><td>Any ML model affecting individuals triggers this</td><td><span class="badge amber">Should know</span></td></tr>
+    <tr><td>DPIA (Art. 35)</td><td>You may be asked to contribute to one or conduct one</td><td><span class="badge amber">Should know</span></td></tr>
+    <tr><td>Data subject rights (Art. 12–23)</td><td>DSARs may require you to locate and extract specific records</td><td><span class="badge amber">Should know</span></td></tr>
+    <tr><td>Breach notification (Art. 33/34)</td><td>72-hour rule — you need to know when and how to escalate</td><td><span class="badge blue">Good to know</span></td></tr>
+    <tr><td>ICO enforcement powers</td><td>Context for why compliance matters financially (up to £17.5M fine)</td><td><span class="badge blue">Good to know</span></td></tr>
+    <tr><td>UK GDPR vs EU GDPR differences</td><td>Post-Brexit divergence — UK has its own regime now</td><td><span class="badge blue">Good to know</span></td></tr>
+  </tbody>
+</table>
+</div>
+</div>
+
+<!-- INTERVIEW QA -->
+<div id="interview-qa">
+<h2>GDPR Interview Q&amp;A — Operations Analytics Roles</h2>
+
+<h3>Q1: "What is the difference between personal data and sensitive personal data?"</h3>
+<div class="callout blue">
+  <span class="callout-icon">💬</span>
+  <div class="callout-body"><strong>Answer:</strong> Personal data is any information that can identify a living individual — directly or indirectly. That includes names, email addresses, IP addresses, but also things like an employee performance flag on a dataset where the employee could be re-identified via other fields. Sensitive personal data — called special category data under UK GDPR Article 9 — is a subset that receives extra protection: health data, biometrics, race, religion, sexual orientation, trade union membership, and a few others. For the BA project, crew_late_flag is personal data but not special category data — it is employee performance information, which is standard personal data requiring a lawful basis under Article 6, but not the stricter Article 9 conditions.</div>
+</div>
+
+<h3>Q2: "What is pseudonymisation and why does it matter?"</h3>
+<div class="callout blue">
+  <span class="callout-icon">💬</span>
+  <div class="callout-body"><strong>Answer:</strong> Pseudonymisation means replacing identifying values with artificial identifiers so that the data can no longer be attributed to a specific individual without additional information that is kept separately. It is defined in Article 4(5) of UK GDPR. The key point interviewers want to hear is: pseudonymised data is still personal data — you have not anonymised it, you have just separated the identifier from the data. Full anonymisation means re-identification is impossible even with additional information. In the BA project, I replaced aircraft tail numbers with SHA-256 hash codes and held the mapping table separately under access controls — that is pseudonymisation. If I deleted the mapping table entirely, it would be anonymisation.</div>
+</div>
+
+<h3>Q3: "If you received a Data Subject Access Request while working as an analyst, what would you do?"</h3>
+<div class="callout blue">
+  <span class="callout-icon">💬</span>
+  <div class="callout-body"><strong>Answer:</strong> First, I would not act on it myself — DSARs must be handled through the organisation's formal process, typically coordinated by the DPO or legal team. I would escalate it immediately to my line manager and the DPO. If asked to assist technically — for example, querying a database to retrieve the individual's records — I would do so only on instruction from the DPO, within the one-month response timeframe, and I would document every step. I would provide only the data that specifically relates to the requesting individual, no more. I would not discuss the request with colleagues unless they have a need to know.</div>
+</div>
+
+<h3>Q4: "An automated model is used to score employee performance. What GDPR issues arise?"</h3>
+<div class="callout blue">
+  <span class="callout-icon">💬</span>
+  <div class="callout-body"><strong>Answer:</strong> This triggers Article 22 of UK GDPR, which restricts automated decision-making that produces legal or similarly significant effects on individuals. Three things must be in place: first, a valid exemption (explicit consent, contractual necessity, or a specific law authorising it). Second, suitable safeguards including the right for the individual to request human review of the decision, the right to express their point of view, and the right to contest the output. Third, the individual must be informed about the automated processing — typically via their employment privacy notice. I would also flag this for a DPIA, as systematic profiling of employees at scale is one of the high-risk processing activities that Article 35 specifically targets.</div>
+</div>
+</div>
+
+<!-- CERTIFICATIONS -->
+<div id="certifications">
+<h2>UK GDPR Certifications for Data Analysts</h2>
+
+<div class="tbl-wrap">
+<table>
+  <thead><tr><th>Certification</th><th>Provider</th><th>Cost</th><th>Level</th><th>Value for Analysts</th></tr></thead>
+  <tbody>
+    <tr><td><strong>BCS Foundation Certificate in Data Protection</strong></td><td>BCS / ISEB</td><td>~£200</td><td>Foundation</td><td><span class="badge green">EXCELLENT</span> — UK-specific, recognised by employers, 2.5hr exam</td></tr>
+    <tr><td><strong>IAPP CIPP/E</strong> (Certified Info Privacy Professional/Europe)</td><td>IAPP</td><td>~£450 + exam</td><td>Professional</td><td><span class="badge green">EXCELLENT</span> — Gold standard globally; covers EU GDPR (applies to UK GDPR too)</td></tr>
+    <tr><td><strong>IAPP CIPM</strong> (Certified Info Privacy Manager)</td><td>IAPP</td><td>~£450 + exam</td><td>Professional</td><td><span class="badge amber">GOOD</span> — More management-focused; useful if moving toward DPO role</td></tr>
+    <tr><td><strong>ICO Data Protection Practitioner Certificate</strong></td><td>ICO Learning</td><td>Free</td><td>Foundation</td><td><span class="badge blue">GOOD</span> — Free online course from the regulator itself; credible addition to LinkedIn</td></tr>
+    <tr><td><strong>Data Protection in Practice (Udemy/Coursera)</strong></td><td>Various</td><td>£10–£50</td><td>Awareness</td><td><span class="badge blue">SUPPLEMENT</span> — Good for understanding but less recognised by employers</td></tr>
+  </tbody>
+</table>
+</div>
+
+<div class="callout green">
+  <span class="callout-icon">🎯</span>
+  <div class="callout-body"><strong>Recommended path for a data analyst:</strong> Start with the <strong>ICO free online training</strong> (credible, costs nothing, completes in a weekend). Then pursue the <strong>BCS Foundation Certificate</strong> — it is the most employer-recognised UK-specific qualification at the right level for an analyst. If you move into a senior or lead analyst role, add <strong>IAPP CIPP/E</strong>. Do not invest in CIPM unless your career target is DPO or privacy management.</div>
+</div>
+
+<h3>How to Add This to Your LinkedIn Right Now (Free)</h3>
+<ul>
+  <li>Complete the ICO's free online learning modules at <strong>ico.org.uk/about-the-ico/what-we-do/our-work-to-improve-information-rights/ico-work-on-ico-training/</strong></li>
+  <li>Add to LinkedIn → Licences &amp; Certifications → "ICO Data Protection Training" — organisation: Information Commissioner's Office</li>
+  <li>In your About section, add one line: <em>"Working knowledge of UK GDPR and DPA 2018, applied to employee and operational analytics in the BA OTP Control Tower project."</em></li>
+  <li>In your BA project LinkedIn post, include: <em>"The project includes a full GDPR compliance assessment — data field audit, DPIA, pseudonymisation implementation, and Article 22 automated decision-making controls."</em></li>
+</ul>
+</div>
+
+</div><!-- /main -->
+</div><!-- /layout -->
+
+<footer>
+  <strong>BA On-Time Performance Control Tower — UK GDPR Compliance Framework</strong><br>
+  Data Protection Act 2018 · UK GDPR · ICO Framework · April 2025<br>
+  <span style="margin-top:6px;display:block">This document applies to both the synthetic portfolio project and as a template for real production deployment.</span>
+</footer>
+</body>
+</html>

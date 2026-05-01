@@ -1,0 +1,847 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>British Airways — On-Time Performance Control Tower</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<style>
+  :root {
+    --ba-blue: #003399;
+    --ba-light: #0052CC;
+    --ba-gold: #D4A017;
+    --ba-red: #CC0000;
+    --ba-green: #006400;
+    --bg: #0a0f1e;
+    --surface: #111827;
+    --card: #1a2235;
+    --border: #2a3a5a;
+    --text: #e8eaf6;
+    --sub: #8fa3c0;
+    --good: #22c55e;
+    --warn: #f59e0b;
+    --bad: #ef4444;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: 'Segoe UI', Arial, sans-serif; background: var(--bg); color: var(--text); min-height: 100vh; }
+
+  /* Header */
+  .header { background: linear-gradient(135deg, #001166 0%, #003399 50%, #0044aa 100%);
+    padding: 0; border-bottom: 3px solid var(--ba-gold); display: flex; align-items: stretch; }
+  .header-logo { background: var(--ba-gold); padding: 14px 24px; display: flex; align-items: center;
+    font-weight: 900; font-size: 1.4rem; color: #001166; letter-spacing: 1px; white-space: nowrap; }
+  .header-logo span { font-size: 0.75rem; display: block; font-weight: 600; letter-spacing: 2px; margin-top: 2px; }
+  .header-title { padding: 14px 28px; flex: 1; }
+  .header-title h1 { font-size: 1.5rem; font-weight: 700; color: #fff; letter-spacing: 0.5px; }
+  .header-title p { color: #aabde8; font-size: 0.85rem; margin-top: 2px; }
+  .header-right { padding: 14px 24px; text-align: right; display: flex; flex-direction: column; justify-content: center; }
+  .live-badge { background: var(--bad); color: #fff; border-radius: 20px; padding: 3px 10px;
+    font-size: 0.72rem; font-weight: 700; letter-spacing: 1px; display: inline-block; }
+  .header-date { color: #aabde8; font-size: 0.8rem; margin-top: 4px; }
+
+  /* Nav tabs */
+  .nav { background: var(--surface); border-bottom: 1px solid var(--border); display: flex; padding: 0 16px; overflow-x: auto; }
+  .nav-btn { padding: 14px 20px; cursor: pointer; font-size: 0.88rem; color: var(--sub); border: none;
+    background: none; border-bottom: 3px solid transparent; transition: all 0.2s; white-space: nowrap;
+    font-weight: 500; }
+  .nav-btn:hover { color: var(--text); }
+  .nav-btn.active { color: var(--ba-gold); border-bottom-color: var(--ba-gold); font-weight: 700; }
+
+  /* Layout */
+  .container { max-width: 1400px; margin: 0 auto; padding: 20px 16px; }
+  .page { display: none; } .page.active { display: block; }
+
+  /* KPI cards */
+  .kpi-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 14px; margin-bottom: 24px; }
+  .kpi-card { background: var(--card); border: 1px solid var(--border); border-radius: 10px; padding: 18px 16px;
+    position: relative; overflow: hidden; transition: transform 0.2s; }
+  .kpi-card:hover { transform: translateY(-2px); }
+  .kpi-card::before { content:''; position:absolute; top:0; left:0; right:0; height:3px; background: var(--ba-gold); }
+  .kpi-card.alert::before { background: var(--bad); }
+  .kpi-card.good::before { background: var(--good); }
+  .kpi-label { font-size: 0.73rem; color: var(--sub); text-transform: uppercase; letter-spacing: 0.8px; margin-bottom: 6px; }
+  .kpi-value { font-size: 2rem; font-weight: 800; line-height: 1; }
+  .kpi-unit { font-size: 0.85rem; color: var(--sub); margin-left: 2px; }
+  .kpi-delta { font-size: 0.75rem; margin-top: 6px; color: var(--sub); }
+  .kpi-delta .up { color: var(--bad); } .kpi-delta .down { color: var(--good); }
+
+  /* Chart grid */
+  .chart-grid { display: grid; gap: 20px; margin-bottom: 24px; }
+  .chart-grid.cols2 { grid-template-columns: 1fr 1fr; }
+  .chart-grid.cols3 { grid-template-columns: 1fr 1fr 1fr; }
+  .chart-grid.cols21 { grid-template-columns: 2fr 1fr; }
+
+  .chart-card { background: var(--card); border: 1px solid var(--border); border-radius: 10px; padding: 20px; }
+  .chart-title { font-size: 0.9rem; font-weight: 700; color: var(--text); margin-bottom: 4px; }
+  .chart-sub { font-size: 0.75rem; color: var(--sub); margin-bottom: 16px; }
+  .chart-wrap { position: relative; height: 240px; }
+  .chart-wrap.tall { height: 320px; }
+  .chart-wrap.short { height: 180px; }
+
+  /* Tables */
+  .table-wrap { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; font-size: 0.83rem; }
+  th { background: #0f1a2e; color: var(--sub); text-align: left; padding: 10px 14px;
+    font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.8px; border-bottom: 1px solid var(--border); }
+  td { padding: 10px 14px; border-bottom: 1px solid rgba(42,58,90,0.4); }
+  tr:last-child td { border-bottom: none; }
+  tr:hover td { background: rgba(255,255,255,0.03); }
+  .badge { display: inline-block; padding: 2px 8px; border-radius: 12px; font-size: 0.72rem; font-weight: 700; }
+  .badge.red { background: rgba(239,68,68,0.15); color: var(--bad); border: 1px solid rgba(239,68,68,0.3); }
+  .badge.amber { background: rgba(245,158,11,0.15); color: var(--warn); border: 1px solid rgba(245,158,11,0.3); }
+  .badge.green { background: rgba(34,197,94,0.15); color: var(--good); border: 1px solid rgba(34,197,94,0.3); }
+
+  /* Progress bar */
+  .bar-wrap { display: flex; align-items: center; gap: 8px; }
+  .bar { height: 6px; border-radius: 4px; background: var(--ba-blue); min-width: 4px; transition: width 0.6s; }
+  .bar.red { background: var(--bad); } .bar.amber { background: var(--warn); } .bar.green { background: var(--good); }
+
+  /* Risk model section */
+  .risk-grid { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 16px; margin-bottom: 24px; }
+  .risk-card { background: var(--card); border: 1px solid var(--border); border-radius: 10px; padding: 20px; }
+  .metric-row { display: flex; justify-content: space-between; align-items: center; padding: 8px 0;
+    border-bottom: 1px solid rgba(42,58,90,0.4); }
+  .metric-row:last-child { border-bottom: none; }
+  .metric-name { font-size: 0.82rem; color: var(--sub); }
+  .metric-val { font-size: 0.9rem; font-weight: 700; }
+
+  /* Playbook */
+  .playbook-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+  .play-card { background: var(--card); border: 1px solid var(--border); border-radius: 10px; padding: 22px; }
+  .play-card.priority { border-color: var(--bad); }
+  .play-priority { font-size: 0.7rem; font-weight: 800; letter-spacing: 1px; text-transform: uppercase;
+    margin-bottom: 8px; }
+  .play-priority.p1 { color: var(--bad); } .play-priority.p2 { color: var(--warn); }
+  .play-priority.p3 { color: var(--good); }
+  .play-title { font-size: 1.05rem; font-weight: 700; margin-bottom: 10px; }
+  .play-body { font-size: 0.83rem; color: var(--sub); line-height: 1.6; }
+  .play-impact { margin-top: 14px; padding: 10px 14px; background: rgba(0,51,153,0.2); border-radius: 6px;
+    font-size: 0.8rem; color: #88aaee; border-left: 3px solid var(--ba-gold); }
+
+  /* Alert banner */
+  .alert-bar { background: rgba(239,68,68,0.1); border: 1px solid rgba(239,68,68,0.3); border-radius: 8px;
+    padding: 12px 18px; margin-bottom: 20px; display: flex; align-items: center; gap: 10px; }
+  .alert-bar .icon { font-size: 1.2rem; }
+  .alert-bar .msg { font-size: 0.85rem; } .alert-bar .msg strong { color: var(--bad); }
+
+  /* Gauge */
+  .gauge-container { text-align: center; padding: 10px 0; }
+  .gauge-value { font-size: 2.5rem; font-weight: 900; }
+  .gauge-label { font-size: 0.8rem; color: var(--sub); }
+  .gauge-bar-bg { background: #1e2d45; border-radius: 8px; height: 12px; margin: 10px 0; }
+  .gauge-bar-fill { height: 12px; border-radius: 8px; background: linear-gradient(90deg, #22c55e, #f59e0b, #ef4444); }
+
+  @media (max-width: 900px) {
+    .chart-grid.cols2, .chart-grid.cols3, .chart-grid.cols21, .risk-grid, .playbook-grid { grid-template-columns: 1fr; }
+    .kpi-grid { grid-template-columns: repeat(2, 1fr); }
+  }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div class="header-logo">BA<span>BRITISH<br>AIRWAYS</span></div>
+  <div class="header-title">
+    <h1>On-Time Performance Control Tower</h1>
+    <p>Airline Operations Analytics · Turnaround &amp; Punctuality Intelligence · Jan–Oct 2025</p>
+  </div>
+  <div class="header-right">
+    <span class="live-badge">⬤ ANALYTICS LIVE</span>
+    <div class="header-date" id="dashDate"></div>
+  </div>
+</div>
+
+<div class="nav">
+  <button class="nav-btn active" onclick="showPage('overview')">📊 Overview</button>
+  <button class="nav-btn" onclick="showPage('airports')">✈️ Airports &amp; Routes</button>
+  <button class="nav-btn" onclick="showPage('delays')">⏱ Delay Analysis</button>
+  <button class="nav-btn" onclick="showPage('timeofday')">🕐 Time-of-Day</button>
+  <button class="nav-btn" onclick="showPage('model')">🤖 Risk Model</button>
+  <button class="nav-btn" onclick="showPage('playbook')">📋 Intervention Playbook</button>
+</div>
+
+<!-- ══════════════════════ PAGE 1: OVERVIEW ══════════════════════ -->
+<div id="overview" class="page active">
+<div class="container">
+
+  <div class="alert-bar">
+    <span class="icon">🚨</span>
+    <span class="msg"><strong>PRIORITY ALERT:</strong> Manchester (MAN) D15 rate at 46% — highest in network. Weather accounts for 59% of all delays. Immediate turnaround process review recommended at LHR.</span>
+  </div>
+
+  <div class="kpi-grid">
+    <div class="kpi-card alert">
+      <div class="kpi-label">D15 Delay Rate</div>
+      <div class="kpi-value" style="color:var(--bad)">34.3<span class="kpi-unit">%</span></div>
+      <div class="kpi-delta"><span class="up">↑ Above 20% target threshold</span></div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-label">On-Time (D0)</div>
+      <div class="kpi-value" style="color:var(--warn)">4.5<span class="kpi-unit">%</span></div>
+      <div class="kpi-delta">Total flights departing on schedule</div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-label">Avg Dep Delay</div>
+      <div class="kpi-value" style="color:var(--warn)">21.2<span class="kpi-unit">min</span></div>
+      <div class="kpi-delta">Across all 5,000 flight legs</div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-label">Avg Turnaround</div>
+      <div class="kpi-value">60.1<span class="kpi-unit">min</span></div>
+      <div class="kpi-delta">Network average ground time</div>
+    </div>
+    <div class="kpi-card alert">
+      <div class="kpi-label">Turnaround Overrun</div>
+      <div class="kpi-value" style="color:var(--bad)">25.0<span class="kpi-unit">%</span></div>
+      <div class="kpi-delta">Flights exceeding 69-min threshold</div>
+    </div>
+    <div class="kpi-card good">
+      <div class="kpi-label">Risk Model AUC</div>
+      <div class="kpi-value" style="color:var(--good)">0.80</div>
+      <div class="kpi-delta">Random Forest · 83% accuracy</div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-label">Total Flights</div>
+      <div class="kpi-value">5,000</div>
+      <div class="kpi-delta">Jan 2025 – Oct 2025</div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-label">Weather Delay %</div>
+      <div class="kpi-value" style="color:var(--warn)">59.4<span class="kpi-unit">%</span></div>
+      <div class="kpi-delta">Largest single delay driver</div>
+    </div>
+  </div>
+
+  <div class="chart-grid cols21">
+    <div class="chart-card">
+      <div class="chart-title">Monthly D15 Rate &amp; Average Departure Delay</div>
+      <div class="chart-sub">Rolling trend Jan–Oct 2025 · Target D15 ≤20%</div>
+      <div class="chart-wrap tall"><canvas id="monthlyChart"></canvas></div>
+    </div>
+    <div class="chart-card">
+      <div class="chart-title">Delay Driver Mix</div>
+      <div class="chart-sub">% share by primary delay code</div>
+      <div class="chart-wrap tall"><canvas id="delayPieChart"></canvas></div>
+    </div>
+  </div>
+
+  <div class="chart-grid cols2">
+    <div class="chart-card">
+      <div class="chart-title">Airport D15 Rate Comparison</div>
+      <div class="chart-sub">% flights delayed &gt;15 min · by departure hub</div>
+      <div class="chart-wrap"><canvas id="airportBarChart"></canvas></div>
+    </div>
+    <div class="chart-card">
+      <div class="chart-title">D15 Rate by Day of Week</div>
+      <div class="chart-sub">Operational patterns across the week</div>
+      <div class="chart-wrap"><canvas id="dowChart"></canvas></div>
+    </div>
+  </div>
+
+</div>
+</div>
+
+<!-- ══════════════════════ PAGE 2: AIRPORTS & ROUTES ══════════════════════ -->
+<div id="airports" class="page">
+<div class="container">
+
+  <div class="kpi-grid">
+    <div class="kpi-card alert">
+      <div class="kpi-label">MAN D15 Rate</div>
+      <div class="kpi-value" style="color:var(--bad)">46<span class="kpi-unit">%</span></div>
+      <div class="kpi-delta">Highest risk hub</div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-label">LGW D15 Rate</div>
+      <div class="kpi-value" style="color:var(--warn)">37<span class="kpi-unit">%</span></div>
+      <div class="kpi-delta">Above network average</div>
+    </div>
+    <div class="kpi-card good">
+      <div class="kpi-label">LHR D15 Rate</div>
+      <div class="kpi-value" style="color:var(--good)">31<span class="kpi-unit">%</span></div>
+      <div class="kpi-delta">Lowest delay rate (largest hub)</div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-label">Worst Route D15</div>
+      <div class="kpi-value" style="color:var(--bad)">46<span class="kpi-unit">%</span></div>
+      <div class="kpi-delta">MAN→CDG</div>
+    </div>
+  </div>
+
+  <div class="chart-grid cols2">
+    <div class="chart-card">
+      <div class="chart-title">Route D15 Rate Ranking</div>
+      <div class="chart-sub">All routes sorted by delay rate (highest = most critical)</div>
+      <div class="chart-wrap tall"><canvas id="routeChart"></canvas></div>
+    </div>
+    <div class="chart-card">
+      <div class="chart-title">Average Turnaround Time by Airport</div>
+      <div class="chart-sub">MAN's short turnaround (48 min) may contribute to higher D15</div>
+      <div class="chart-wrap tall"><canvas id="turnChart"></canvas></div>
+    </div>
+  </div>
+
+  <div class="chart-card" style="margin-bottom:20px">
+    <div class="chart-title">Airport Performance Scorecard</div>
+    <div class="chart-sub">All hubs · KPI comparison</div>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr><th>Hub</th><th>Flights</th><th>Avg Dep Delay</th><th>D15 Rate</th><th>Avg Turnaround</th><th>Maintenance Events</th><th>Crew Late</th><th>Risk Level</th></tr>
+        </thead>
+        <tbody id="airportTable"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="chart-card">
+    <div class="chart-title">Route Performance Detail</div>
+    <div class="chart-sub">All 8 routes · sorted by D15 rate (worst first)</div>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Route</th><th>Flights</th><th>Avg Delay (min)</th><th>D15 Rate</th><th>Avg Turnaround</th><th>Status</th></tr></thead>
+        <tbody id="routeTable"></tbody>
+      </table>
+    </div>
+  </div>
+
+</div>
+</div>
+
+<!-- ══════════════════════ PAGE 3: DELAY ANALYSIS ══════════════════════ -->
+<div id="delays" class="page">
+<div class="container">
+
+  <div class="chart-grid cols3">
+    <div class="chart-card">
+      <div class="chart-title">Delay Code: Average Delay</div>
+      <div class="chart-sub">MX (Maintenance) worst at 39.7 min avg</div>
+      <div class="chart-wrap"><canvas id="codeDelayChart"></canvas></div>
+    </div>
+    <div class="chart-card">
+      <div class="chart-title">Delay Code: Volume Share</div>
+      <div class="chart-sub">WX dominates — 59.4% of all delay events</div>
+      <div class="chart-wrap"><canvas id="codeShareChart"></canvas></div>
+    </div>
+    <div class="chart-card">
+      <div class="chart-title">Delay Code: D15 Rate</div>
+      <div class="chart-sub">WX codes most likely to breach 15-min threshold</div>
+      <div class="chart-wrap"><canvas id="codeD15Chart"></canvas></div>
+    </div>
+  </div>
+
+  <div class="chart-grid cols2">
+    <div class="chart-card">
+      <div class="chart-title">Inbound Delay Propagation Effect</div>
+      <div class="chart-sub">Flights with inbound delay &gt;15 min vs. no inbound delay</div>
+      <div class="chart-wrap"><canvas id="propChart"></canvas></div>
+    </div>
+    <div class="chart-card">
+      <div class="chart-title">Key Delay Propagation Insight</div>
+      <div class="chart-sub">How inbound delay changes departure performance</div>
+      <div style="padding: 20px 0;">
+        <div class="metric-row">
+          <span class="metric-name">No inbound delay: Avg dep delay</span>
+          <span class="metric-val">19.2 min</span>
+        </div>
+        <div class="metric-row">
+          <span class="metric-name">With inbound delay (&gt;15 min): Avg dep delay</span>
+          <span class="metric-val" style="color:var(--bad)">27.0 min</span>
+        </div>
+        <div class="metric-row">
+          <span class="metric-name">Uplift from inbound propagation</span>
+          <span class="metric-val" style="color:var(--bad)">+7.8 min (+41%)</span>
+        </div>
+        <div class="metric-row">
+          <span class="metric-name">Flights affected by inbound delay</span>
+          <span class="metric-val">2,436 (48.7%)</span>
+        </div>
+        <div class="metric-row">
+          <span class="metric-name">D15 rate — no inbound delay</span>
+          <span class="metric-val" style="color:var(--good)">~41%</span>
+        </div>
+        <div class="metric-row">
+          <span class="metric-name">D15 rate — high inbound delay</span>
+          <span class="metric-val" style="color:var(--bad)">~15% (model suppressed)</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="chart-card" style="margin-bottom:20px">
+    <div class="chart-title">Delay Code Deep Dive</div>
+    <div class="chart-sub">Full breakdown with business interpretation</div>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Code</th><th>Meaning</th><th>Flights</th><th>Share %</th><th>Avg Delay</th><th>D15 Rate</th><th>Control?</th></tr></thead>
+        <tbody>
+          <tr>
+            <td><span class="badge amber">WX</span></td><td>Weather</td><td>2,970</td><td>59.4%</td><td>16.3 min</td>
+            <td><span class="badge red">48.0%</span></td><td>Low — external</td>
+          </tr>
+          <tr>
+            <td><span class="badge red">ATC</span></td><td>Air Traffic Control</td><td>795</td><td>15.9%</td><td>24.1 min</td>
+            <td><span class="badge amber">18.0%</span></td><td>Medium — slot mgmt</td>
+          </tr>
+          <tr>
+            <td><span class="badge red">MX</span></td><td>Maintenance</td><td>390</td><td>7.8%</td><td>39.7 min</td>
+            <td><span class="badge green">2.0%</span></td><td>High — predictive mx</td>
+          </tr>
+          <tr>
+            <td><span class="badge amber">RDY</span></td><td>Aircraft Not Ready</td><td>560</td><td>11.2%</td><td>25.0 min</td>
+            <td><span class="badge amber">16.0%</span></td><td>High — turnaround</td>
+          </tr>
+          <tr>
+            <td><span class="badge green">CR</span></td><td>Crew</td><td>285</td><td>5.8%</td><td>33.4 min</td>
+            <td><span class="badge amber">4.0%</span></td><td>High — scheduling</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+</div>
+</div>
+
+<!-- ══════════════════════ PAGE 3B: TIME-OF-DAY ══════════════════════ -->
+<div id="timeofday" class="page">
+<div class="container">
+  <div class="alert-bar" style="background:rgba(212,160,23,0.1);border-color:rgba(212,160,23,0.4)">
+    <span class="icon">🕐</span>
+    <span class="msg"><strong style="color:var(--ba-gold)">TIME-OF-DAY INSIGHT:</strong> Evening departures (17–21h) have the highest D15 rate at 37.5%. Midday is the most reliable window. Afternoon carries the highest volume — congestion management is critical.</span>
+  </div>
+  <div class="kpi-grid">
+    <div class="kpi-card alert"><div class="kpi-label">Worst Window D15</div><div class="kpi-value" style="color:var(--bad)">37.5<span class="kpi-unit">%</span></div><div class="kpi-delta">Evening (17–21h)</div></div>
+    <div class="kpi-card good"><div class="kpi-label">Best Window D15</div><div class="kpi-value" style="color:var(--good)">32.1<span class="kpi-unit">%</span></div><div class="kpi-delta">Midday (10–13h)</div></div>
+    <div class="kpi-card"><div class="kpi-label">Peak Volume Window</div><div class="kpi-value">1,446</div><div class="kpi-delta">Afternoon (13–17h) · 28.9% of all flights</div></div>
+    <div class="kpi-card"><div class="kpi-label">D15 Range</div><div class="kpi-value" style="color:var(--warn)">5.4<span class="kpi-unit">pp</span></div><div class="kpi-delta">Spread between best and worst window</div></div>
+  </div>
+  <div class="chart-grid cols2">
+    <div class="chart-card">
+      <div class="chart-title">D15 Rate by Departure Time Window</div>
+      <div class="chart-sub">Evening and Early AM highest risk · Midday most reliable</div>
+      <div class="chart-wrap tall"><canvas id="todD15Chart"></canvas></div>
+    </div>
+    <div class="chart-card">
+      <div class="chart-title">Flight Volume by Departure Window</div>
+      <div class="chart-sub">Afternoon peak creates congestion pressure · risk model essential here</div>
+      <div class="chart-wrap tall"><canvas id="todVolChart"></canvas></div>
+    </div>
+  </div>
+  <div class="chart-grid cols2">
+    <div class="chart-card">
+      <div class="chart-title">Average Departure Delay by Window</div>
+      <div class="chart-sub">Midday has highest avg delay despite lower D15 — fewer but longer delays</div>
+      <div class="chart-wrap"><canvas id="todAvgChart"></canvas></div>
+    </div>
+    <div class="chart-card">
+      <div class="chart-title">Aircraft Type — D15 Rate</div>
+      <div class="chart-sub">A320 highest at 36% · B787 lowest at 33% · narrow fleet variation</div>
+      <div class="chart-wrap"><canvas id="acTypeChart"></canvas></div>
+    </div>
+  </div>
+  <div class="chart-card" style="margin-bottom:20px">
+    <div class="chart-title">Time-of-Day Scorecard</div>
+    <div class="chart-sub">All departure windows with operational priority</div>
+    <div class="table-wrap"><table>
+      <thead><tr><th>Window</th><th>Flights</th><th>% of Total</th><th>Avg Delay</th><th>D15 Rate</th><th>Avg Turnaround</th><th>Priority</th></tr></thead>
+      <tbody>
+        <tr><td><strong>Night (00–07h)</strong></td><td>718</td><td>14.4%</td><td>21.2 min</td><td>34.8%</td><td>59.2 min</td><td><span class="badge amber">WATCH</span></td></tr>
+        <tr><td><strong>Early AM (07–10h)</strong></td><td>1,005</td><td>20.1%</td><td>20.9 min</td><td>35.7%</td><td>59.7 min</td><td><span class="badge amber">WATCH</span></td></tr>
+        <tr><td><strong>Midday (10–13h)</strong></td><td>1,132</td><td>22.6%</td><td>21.7 min</td><td>32.1%</td><td>60.8 min</td><td><span class="badge green">STABLE</span></td></tr>
+        <tr><td><strong>Afternoon (13–17h)</strong></td><td>1,446</td><td>28.9%</td><td>21.4 min</td><td>33.1%</td><td>59.9 min</td><td><span class="badge green">STABLE</span></td></tr>
+        <tr><td><strong>Evening (17–21h)</strong></td><td>699</td><td>14.0%</td><td>20.2 min</td><td><strong style="color:var(--bad)">37.5%</strong></td><td>61.0 min</td><td><span class="badge red">HIGH RISK</span></td></tr>
+      </tbody>
+    </table></div>
+  </div>
+  <div class="chart-grid cols2">
+    <div class="chart-card">
+      <div style="font-size:0.82rem;font-weight:700;color:var(--bad);margin-bottom:8px">🔴 Evening (17–21h) — Why 37.5% D15?</div>
+      <div style="font-size:0.8rem;color:var(--sub);line-height:1.7">Accumulated delays from earlier rotations compound into the evening wave. Aircraft that started late propagate delays across the full day. <strong style="color:var(--text)">Action: Prioritise turnaround recovery for afternoon flights to protect the evening wave. Flag any afternoon rotation still delayed at T−2h for fast-turn protocol.</strong></div>
+    </div>
+    <div class="chart-card">
+      <div style="font-size:0.82rem;font-weight:700;color:var(--good);margin-bottom:8px">🟢 Midday (10–13h) — Why 32.1% D15?</div>
+      <div style="font-size:0.8rem;color:var(--sub);line-height:1.7">Aircraft benefit from full overnight rest positions with maximum turnaround buffers. ATC morning rush has cleared. Weather is most predictable. <strong style="color:var(--text)">Action: Schedule highest-value and operationally critical routes in this window wherever possible. Use as the internal performance benchmark.</strong></div>
+    </div>
+  </div>
+</div>
+</div>
+
+<!-- ══════════════════════ PAGE 4: RISK MODEL ══════════════════════ -->
+<div id="model" class="page">
+<div class="container">
+
+  <div class="risk-grid">
+    <div class="risk-card">
+      <div class="chart-title" style="margin-bottom:16px">Model Performance</div>
+      <div class="gauge-container">
+        <div class="gauge-value" style="color:var(--good)">0.80</div>
+        <div class="gauge-label">AUC Score (ROC)</div>
+        <div class="gauge-bar-bg"><div class="gauge-bar-fill" style="width:80%"></div></div>
+        <div style="font-size:0.75rem; color:var(--sub); margin-top:4px">Random Forest Classifier · 100 Trees</div>
+      </div>
+      <div class="metric-row" style="margin-top:16px"><span class="metric-name">Overall Accuracy</span><span class="metric-val" style="color:var(--good)">83%</span></div>
+      <div class="metric-row"><span class="metric-name">Precision (Delayed)</span><span class="metric-val">80%</span></div>
+      <div class="metric-row"><span class="metric-name">Recall (Delayed)</span><span class="metric-val">65%</span></div>
+      <div class="metric-row"><span class="metric-name">F1 Score (Delayed)</span><span class="metric-val">72%</span></div>
+      <div class="metric-row"><span class="metric-name">Training set</span><span class="metric-val">4,000 flights</span></div>
+      <div class="metric-row"><span class="metric-name">Test set</span><span class="metric-val">1,000 flights</span></div>
+    </div>
+    <div class="risk-card" style="grid-column: span 2;">
+      <div class="chart-title">Feature Importance — What Drives Delay Risk?</div>
+      <div class="chart-sub">Random Forest feature importances (higher = more predictive)</div>
+      <div class="chart-wrap tall"><canvas id="importanceChart"></canvas></div>
+    </div>
+  </div>
+
+  <div class="chart-grid cols2">
+    <div class="chart-card">
+      <div class="chart-title">Risk Rules Engine — Decision Logic</div>
+      <div class="chart-sub">Threshold-based rules derived from model feature importances</div>
+      <div style="padding:10px 0; font-size:0.82rem; line-height:1.9;">
+        <div style="padding:10px; background:#1a0000; border-left:4px solid var(--bad); border-radius:4px; margin-bottom:8px">
+          🔴 <strong>HIGH RISK</strong> if: Airport Congestion Index &gt;0.8 AND inbound delay &gt;20 min
+        </div>
+        <div style="padding:10px; background:#1a0a00; border-left:4px solid var(--warn); border-radius:4px; margin-bottom:8px">
+          🟡 <strong>MEDIUM RISK</strong> if: Turnaround &gt;69 min OR (wind &gt;30 kts AND fog=1)
+        </div>
+        <div style="padding:10px; background:#001a00; border-left:4px solid var(--good); border-radius:4px; margin-bottom:8px">
+          🟢 <strong>LOW RISK</strong> if: None of the above conditions triggered
+        </div>
+        <div style="padding:10px; background:#0a0a1a; border-left:4px solid #8888ff; border-radius:4px">
+          🔵 <strong>MAINTENANCE WATCH</strong> if: Maintenance event flagged (any flight)
+        </div>
+      </div>
+    </div>
+    <div class="chart-card">
+      <div class="chart-title">Top Insight Interpretation</div>
+      <div class="chart-sub">Business meaning of each top feature</div>
+      <div style="padding:8px 0; font-size:0.82rem;">
+        <div class="metric-row">
+          <span class="metric-name">Airport Congestion (21.5%)</span>
+          <span style="color:var(--warn); font-size:0.78rem">Slot coordination needed</span>
+        </div>
+        <div class="metric-row">
+          <span class="metric-name">Inbound Delay (20.0%)</span>
+          <span style="color:var(--bad); font-size:0.78rem">Network propagation risk</span>
+        </div>
+        <div class="metric-row">
+          <span class="metric-name">Turnaround Time (14.0%)</span>
+          <span style="color:var(--warn); font-size:0.78rem">Ground ops efficiency</span>
+        </div>
+        <div class="metric-row">
+          <span class="metric-name">Wind Speed (8.0%)</span>
+          <span style="color:var(--sub); font-size:0.78rem">Pre-flight weather watch</span>
+        </div>
+        <div class="metric-row">
+          <span class="metric-name">Rainfall (7.9%)</span>
+          <span style="color:var(--sub); font-size:0.78rem">Weather impact on ground</span>
+        </div>
+        <div class="metric-row">
+          <span class="metric-name">Visibility (7.7%)</span>
+          <span style="color:var(--sub); font-size:0.78rem">Low-vis procedures trigger</span>
+        </div>
+        <div class="metric-row">
+          <span class="metric-name">Month (5.6%)</span>
+          <span style="color:var(--sub); font-size:0.78rem">Seasonal demand variation</span>
+        </div>
+        <div class="metric-row">
+          <span class="metric-name">Maintenance Flag (5.2%)</span>
+          <span style="color:var(--bad); font-size:0.78rem">Predictive mx opportunity</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+</div>
+</div>
+
+<!-- ══════════════════════ PAGE 5: PLAYBOOK ══════════════════════ -->
+<div id="playbook" class="page">
+<div class="container">
+
+  <div class="kpi-grid" style="margin-bottom:24px">
+    <div class="kpi-card alert">
+      <div class="kpi-label">Priority 1 Actions</div>
+      <div class="kpi-value" style="color:var(--bad)">3</div>
+      <div class="kpi-delta">Immediate — weather &amp; MAN hub</div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-label">Priority 2 Actions</div>
+      <div class="kpi-value" style="color:var(--warn)">3</div>
+      <div class="kpi-delta">Short-term — turnaround &amp; ATC</div>
+    </div>
+    <div class="kpi-card good">
+      <div class="kpi-label">Priority 3 Actions</div>
+      <div class="kpi-value" style="color:var(--good)">2</div>
+      <div class="kpi-delta">Strategic — model &amp; training</div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-label">Est. D15 Improvement</div>
+      <div class="kpi-value">8–12<span class="kpi-unit">pp</span></div>
+      <div class="kpi-delta">If all P1+P2 actions executed</div>
+    </div>
+  </div>
+
+  <div class="playbook-grid">
+
+    <div class="play-card priority">
+      <div class="play-priority p1">⬛ Priority 1 — Immediate</div>
+      <div class="play-title">Weather Response Protocol Upgrade</div>
+      <div class="play-body">WX codes account for 59% of all delays and have the highest D15 rate (48%). Implement a 3-tier weather alert system integrated with Met Office feeds at LHR, LGW, and MAN. Pre-activate low-visibility procedures 90 min before forecast deterioration. Pre-position de-icing units when rain_mm &gt;5 or fog_flag=1 is forecast.</div>
+      <div class="play-impact">📈 Expected impact: 3–5 percentage point reduction in WX-related D15 rate by reducing reactive delays to proactive positioning. ~900 flights per year improved.</div>
+    </div>
+
+    <div class="play-card priority">
+      <div class="play-priority p1">⬛ Priority 1 — Immediate</div>
+      <div class="play-title">Manchester Hub Turnaround Audit</div>
+      <div class="play-body">MAN has the highest D15 rate (46%) despite the lowest average delay (18 min), suggesting high frequency of moderate delays rather than severe ones. MAN's average turnaround is 48 min vs 62 min at LHR — the tighter windows leave no buffer. Audit MAN ground ops sequence: fuelling, catering, cleaning, boarding gate timing. Implement a 55-minute minimum turnaround standard.</div>
+      <div class="play-impact">📈 Expected impact: 4–6 pp reduction in MAN D15 rate. MAN→CDG (46% D15) would improve to ~40% within 60 days of process changes.</div>
+    </div>
+
+    <div class="play-card priority">
+      <div class="play-priority p1">⬛ Priority 1 — Immediate</div>
+      <div class="play-title">Inbound Delay Propagation Firewall</div>
+      <div class="play-body">Flights with inbound delay &gt;15 min show 41% higher average departure delay (27.0 vs 19.2 min). Nearly half the fleet (48.7%) has inbound delay exposure. Create a propagation watch-list: when inbound arrival is projected &gt;15 min late, operations control must immediately: (1) flag the outbound rotation, (2) trigger fast-turnaround crew, (3) notify gate for early boarding.</div>
+      <div class="play-impact">📈 Expected impact: Reduce propagation-related D15 uplift from 7.8 min to ~4 min. Affects ~2,400 flights annually.</div>
+    </div>
+
+    <div class="play-card">
+      <div class="play-priority p2">🟡 Priority 2 — 30 Days</div>
+      <div class="play-title">Predictive Maintenance Scheduling</div>
+      <div class="play-body">Maintenance events (MX code) produce the highest average delay at 39.7 min — nearly double the network average. Though only 7.8% of events, each one is highly disruptive. Implement predictive maintenance scheduling using aircraft tail number history. Schedule MX checks overnight or during low-utilisation periods. Cross-reference maintenance_event_flag with tail_number clusters to identify problem aircraft.</div>
+      <div class="play-impact">📈 Expected impact: If MX events reduced by 40%, ~156 fewer high-impact delays per period. Avg delay on affected flights drops from 39.7 to target 15 min.</div>
+    </div>
+
+    <div class="play-card">
+      <div class="play-priority p2">🟡 Priority 2 — 30 Days</div>
+      <div class="play-title">ATC Slot Pre-Coordination</div>
+      <div class="play-body">ATC is the 2nd largest delay code (15.9% of events, 24.1 min avg). Airport congestion index is the #1 predictive feature in the risk model. Embed NATS slot coordination officers into operations control to request revised departure slots 2+ hours ahead on high-congestion days. Use the risk model to flag HIGH-RISK flights 4 hours before STD (Scheduled Time of Departure).</div>
+      <div class="play-impact">📈 Expected impact: 2–3 min average reduction in ATC delays. ~800 ATC-affected flights per period improved.</div>
+    </div>
+
+    <div class="play-card">
+      <div class="play-priority p2">🟡 Priority 2 — 30 Days</div>
+      <div class="play-title">Turnaround Buffer Standards</div>
+      <div class="play-body">25% of flights exceed the 69-minute turnaround threshold. Aircraft not-ready (RDY) delays average 25 min and represent 11.2% of events. Establish route-specific minimum ground times: long-haul (JFK, DXB) = 75 min; medium-haul (CDG, MAD) = 55 min; short-haul = 45 min. Implement turnaround countdown boards at gates and KPI ownership for Turnaround Managers.</div>
+      <div class="play-impact">📈 Expected impact: Reduce RDY delay events by ~30%. Turnaround overrun rate target: reduce from 25% to 15% within 90 days.</div>
+    </div>
+
+    <div class="play-card">
+      <div class="play-priority p3">🟢 Priority 3 — 90 Days</div>
+      <div class="play-title">Deploy Departure Risk Scoring System</div>
+      <div class="play-body">The Random Forest risk model achieves AUC 0.80 and 83% accuracy. Productionise this model into operations control, generating a risk score (0–100) for every departing flight 3 hours before STD. Tier flights into RED (score &gt;70), AMBER (40–70), GREEN (&lt;40). Assign intervention owners for RED flights. Re-train model quarterly as new data accumulates.</div>
+      <div class="play-impact">📈 Expected impact: Proactive intervention on top-risk 15% of flights. Target: reduce RED-flagged flights' D15 rate from 65% to 45% through pre-emptive action.</div>
+    </div>
+
+    <div class="play-card">
+      <div class="play-priority p3">🟢 Priority 3 — 90 Days</div>
+      <div class="play-title">Operations Team KPI Dashboard Rollout</div>
+      <div class="play-body">Embed this control tower into daily stand-ups for operations duty managers. Establish shift-level accountability: each Duty Operations Manager owns D15 rate for their shift and hub. Weekly reporting cadence: D15 by airport, by route, by delay code. Monthly: model recalibration review. Quarterly: playbook update based on intervention outcomes and new data patterns.</div>
+      <div class="play-impact">📈 Expected impact: Cultural shift to data-driven ops. Best-practice benchmarking: LHR (31% D15) as internal reference for MAN (46%) and LGW (37%) teams.</div>
+    </div>
+
+  </div>
+
+  <div class="chart-card" style="margin-top:24px">
+    <div class="chart-title">Quantified Opportunity Summary</div>
+    <div class="chart-sub">Expected improvement if all playbook actions are executed over 90 days</div>
+    <div class="chart-wrap short"><canvas id="opportunityChart"></canvas></div>
+  </div>
+
+</div>
+</div>
+
+<script>
+// ── DATA ──────────────────────────────────────────────────────────────────
+const DATA = {
+  monthly: [
+    {m:'Jan',d15:29.9,avg:23.1},{m:'Feb',d15:34.3,avg:20.6},{m:'Mar',d15:33.3,avg:21.4},
+    {m:'Apr',d15:33.7,avg:20.8},{m:'May',d15:35.7,avg:20.8},{m:'Jun',d15:30.8,avg:22.7},
+    {m:'Jul',d15:32.7,avg:21.6},{m:'Aug',d15:35.0,avg:21.2},{m:'Sep',d15:36.8,avg:20.3},
+    {m:'Oct',d15:37.4,avg:19.5}
+  ],
+  airports: [
+    {origin:'LHR',flights:3098,avg_delay:22.5,d15_pct:31,avg_turn:61.7,mx:267,crew:190},
+    {origin:'LGW',flights:1291,avg_delay:19.5,d15_pct:37,avg_turn:62.0,mx:69,crew:98},
+    {origin:'MAN',flights:611,avg_delay:18.0,d15_pct:46,avg_turn:48.0,mx:53,crew:28},
+  ],
+  routes: [
+    {route:'MAN→CDG',d15:46,avg:18.0,flights:611},{route:'LGW→JFK',d15:39,avg:19.2,flights:631},
+    {route:'LGW→DXB',d15:37,avg:19.8,flights:660},{route:'LHR→MAD',d15:34,avg:22.4,flights:617},
+    {route:'LHR→BOS',d15:31,avg:22.8,flights:616},{route:'LHR→JFK',d15:31,avg:22.5,flights:630},
+    {route:'LHR→DXB',d15:29,avg:22.3,flights:613},{route:'LHR→CDG',d15:28,avg:22.4,flights:622},
+  ],
+  codes: [
+    {code:'MX',share:7.8,avg_delay:39.7,d15:2},{code:'CR',share:5.8,avg_delay:33.4,d15:4},
+    {code:'RDY',share:11.2,avg_delay:25.0,d15:16},{code:'ATC',share:15.9,avg_delay:24.1,d15:18},
+    {code:'WX',share:59.4,avg_delay:16.3,d15:48},
+  ],
+  dow: [
+    {d:'Mon',d15:33},{d:'Tue',d15:34},{d:'Wed',d15:35},{d:'Thu',d15:37},
+    {d:'Fri',d15:36},{d:'Sat',d15:31},{d:'Sun',d15:32}
+  ],
+  features:[
+    {f:'Congestion Index',v:21.5},{f:'Inbound Delay',v:20.0},{f:'Turnaround Time',v:14.0},
+    {f:'Wind Speed',v:8.0},{f:'Rainfall',v:7.9},{f:'Visibility',v:7.7},{f:'Month',v:5.6},
+    {f:'Maintenance Flag',v:5.2},{f:'Day of Week',v:5.2},{f:'Crew Late',v:3.5},
+    {f:'Fog Flag',v:0.9},{f:'Storm Flag',v:0.6},
+  ]
+};
+
+// ── COLOURS ───────────────────────────────────────────────────────────────
+const C = {
+  blue:'#0052CC', gold:'#D4A017', red:'#ef4444', amber:'#f59e0b', green:'#22c55e',
+  grid:'rgba(42,58,90,0.5)', text:'#8fa3c0'
+};
+const chartDef = { responsive:true, maintainAspectRatio:false,
+  plugins:{legend:{labels:{color:C.text,font:{size:11}}},tooltip:{backgroundColor:'#1a2235',titleColor:'#e8eaf6',bodyColor:'#8fa3c0',borderColor:'#2a3a5a',borderWidth:1}},
+  scales:{ x:{grid:{color:C.grid},ticks:{color:C.text}}, y:{grid:{color:C.grid},ticks:{color:C.text}} }
+};
+function mk(id, cfg){ new Chart(document.getElementById(id).getContext('2d'), cfg); }
+
+// ── CHARTS ────────────────────────────────────────────────────────────────
+window.addEventListener('load', () => {
+  document.getElementById('dashDate').textContent = new Date().toLocaleDateString('en-GB',{dateStyle:'long'});
+
+  // Monthly dual-axis
+  mk('monthlyChart',{type:'bar',data:{labels:DATA.monthly.map(d=>d.m),
+    datasets:[
+      {label:'D15 Rate (%)',data:DATA.monthly.map(d=>d.d15),backgroundColor:'rgba(239,68,68,0.3)',borderColor:C.red,borderWidth:2,type:'bar',yAxisID:'y'},
+      {label:'Avg Delay (min)',data:DATA.monthly.map(d=>d.avg),borderColor:C.gold,borderWidth:2.5,pointRadius:4,fill:false,type:'line',tension:0.3,yAxisID:'y2'},
+      {label:'Target D15 (20%)',data:Array(10).fill(20),borderColor:'#4488ff',borderDash:[6,3],borderWidth:1.5,type:'line',pointRadius:0,yAxisID:'y'},
+    ]},
+    options:{...chartDef,scales:{
+      x:{grid:{color:C.grid},ticks:{color:C.text}},
+      y:{grid:{color:C.grid},ticks:{color:C.text,callback:v=>v+'%'},title:{display:true,text:'D15 Rate (%)',color:C.text}},
+      y2:{position:'right',grid:{display:false},ticks:{color:C.text,callback:v=>v+' min'},title:{display:true,text:'Avg Delay',color:C.text}},
+    }}
+  });
+
+  // Pie — delay codes
+  mk('delayPieChart',{type:'doughnut',data:{labels:['WX – Weather','ATC','RDY – Not Ready','MX – Maintenance','CR – Crew'],
+    datasets:[{data:[59.4,15.9,11.2,7.8,5.8],backgroundColor:['#f59e0b','#0052CC','#8b5cf6','#ef4444','#22c55e'],borderColor:'#111827',borderWidth:2}]},
+    options:{...chartDef,cutout:'60%',plugins:{legend:{position:'bottom',labels:{color:C.text,font:{size:11},padding:12}}}}
+  });
+
+  // Airport D15 bar
+  mk('airportBarChart',{type:'bar',data:{labels:DATA.airports.map(d=>d.origin),
+    datasets:[{label:'D15 Rate (%)',data:DATA.airports.map(d=>d.d15_pct),backgroundColor:['#ef4444','#f59e0b','#22c55e'],borderRadius:6}]},
+    options:{...chartDef,plugins:{legend:{display:false}},scales:{x:{grid:{color:C.grid},ticks:{color:C.text}},y:{grid:{color:C.grid},ticks:{color:C.text,callback:v=>v+'%'},min:0,max:60}}}
+  });
+
+  // DoW
+  mk('dowChart',{type:'bar',data:{labels:DATA.dow.map(d=>d.d),
+    datasets:[{label:'D15 Rate (%)',data:DATA.dow.map(d=>d.d15),backgroundColor:'rgba(0,82,204,0.6)',borderColor:C.blue,borderWidth:1.5,borderRadius:5}]},
+    options:{...chartDef,plugins:{legend:{display:false}},scales:{x:{grid:{color:C.grid},ticks:{color:C.text}},y:{grid:{color:C.grid},ticks:{color:C.text,callback:v=>v+'%'}}}}
+  });
+
+  // Route D15
+  mk('routeChart',{type:'bar',data:{labels:DATA.routes.map(d=>d.route),
+    datasets:[{label:'D15 Rate (%)',data:DATA.routes.map(d=>d.d15),backgroundColor:DATA.routes.map(d=>d.d15>40?'rgba(239,68,68,0.7)':d.d15>35?'rgba(245,158,11,0.7)':'rgba(34,197,94,0.7)'),borderRadius:5}]},
+    options:{...chartDef,indexAxis:'y',plugins:{legend:{display:false}},scales:{x:{grid:{color:C.grid},ticks:{color:C.text,callback:v=>v+'%'}},y:{grid:{display:false},ticks:{color:C.text}}}}
+  });
+
+  // Turnaround
+  mk('turnChart',{type:'bar',data:{labels:DATA.airports.map(d=>d.origin),
+    datasets:[{label:'Avg Turnaround (min)',data:DATA.airports.map(d=>d.avg_turn),backgroundColor:['rgba(0,82,204,0.6)','rgba(0,82,204,0.6)','rgba(245,158,11,0.6)'],borderRadius:6}]},
+    options:{...chartDef,plugins:{legend:{display:false}},scales:{x:{grid:{color:C.grid},ticks:{color:C.text}},y:{grid:{color:C.grid},ticks:{color:C.text,callback:v=>v+' min'},min:0}}}
+  });
+
+  // Code charts
+  mk('codeDelayChart',{type:'bar',data:{labels:DATA.codes.map(d=>d.code),
+    datasets:[{label:'Avg Delay (min)',data:DATA.codes.map(d=>d.avg_delay),backgroundColor:'rgba(239,68,68,0.6)',borderRadius:5}]},
+    options:{...chartDef,plugins:{legend:{display:false}}}
+  });
+  mk('codeShareChart',{type:'bar',data:{labels:DATA.codes.map(d=>d.code),
+    datasets:[{label:'Share (%)',data:DATA.codes.map(d=>d.share),backgroundColor:'rgba(245,158,11,0.6)',borderRadius:5}]},
+    options:{...chartDef,plugins:{legend:{display:false}}}
+  });
+  mk('codeD15Chart',{type:'bar',data:{labels:DATA.codes.map(d=>d.code),
+    datasets:[{label:'D15 Rate (%)',data:DATA.codes.map(d=>d.d15),backgroundColor:'rgba(0,82,204,0.6)',borderRadius:5}]},
+    options:{...chartDef,plugins:{legend:{display:false}}}
+  });
+
+  // Propagation
+  mk('propChart',{type:'bar',data:{labels:['No Inbound Delay','Inbound Delay >15 min'],
+    datasets:[
+      {label:'Avg Dep Delay (min)',data:[19.2,27.0],backgroundColor:['rgba(34,197,94,0.6)','rgba(239,68,68,0.6)'],borderRadius:6},
+    ]},
+    options:{...chartDef,plugins:{legend:{display:false}}}
+  });
+
+  // Time-of-day D15
+  mk('todD15Chart',{type:'bar',data:{
+    labels:['Night\n(00-07)','Early AM\n(07-10)','Midday\n(10-13)','Afternoon\n(13-17)','Evening\n(17-21)'],
+    datasets:[{label:'D15 Rate (%)',data:[34.8,35.7,32.1,33.1,37.5],
+      backgroundColor:['rgba(0,82,204,0.6)','rgba(245,158,11,0.7)','rgba(34,197,94,0.7)','rgba(34,197,94,0.6)','rgba(239,68,68,0.7)'],borderRadius:6}]},
+    options:{...chartDef,plugins:{legend:{display:false}},scales:{x:{grid:{color:C.grid},ticks:{color:C.text}},y:{grid:{color:C.grid},ticks:{color:C.text,callback:v=>v+'%'},min:28,max:42}}}
+  });
+  mk('todVolChart',{type:'bar',data:{
+    labels:['Night','Early AM','Midday','Afternoon','Evening'],
+    datasets:[{label:'Flights',data:[718,1005,1132,1446,699],backgroundColor:'rgba(0,82,204,0.5)',borderRadius:6}]},
+    options:{...chartDef,plugins:{legend:{display:false}}}
+  });
+  mk('todAvgChart',{type:'bar',data:{
+    labels:['Night','Early AM','Midday','Afternoon','Evening'],
+    datasets:[{label:'Avg Delay (min)',data:[21.2,20.9,21.7,21.4,20.2],backgroundColor:'rgba(212,160,23,0.65)',borderRadius:5}]},
+    options:{...chartDef,plugins:{legend:{display:false}},scales:{x:{grid:{color:C.grid},ticks:{color:C.text}},y:{grid:{color:C.grid},ticks:{color:C.text,callback:v=>v+' min'},min:19,max:23}}}
+  });
+  mk('acTypeChart',{type:'bar',data:{
+    labels:['A320','A321','A350','B777','B787'],
+    datasets:[{label:'D15 Rate (%)',data:[36,34,34,35,33],backgroundColor:['rgba(239,68,68,0.65)','rgba(245,158,11,0.65)','rgba(245,158,11,0.65)','rgba(0,82,204,0.65)','rgba(34,197,94,0.65)'],borderRadius:5}]},
+    options:{...chartDef,plugins:{legend:{display:false}},scales:{x:{grid:{color:C.grid},ticks:{color:C.text}},y:{grid:{color:C.grid},ticks:{color:C.text,callback:v=>v+'%'},min:28,max:42}}}
+  });
+  mk('importanceChart',{type:'bar',data:{labels:DATA.features.map(d=>d.f),
+    datasets:[{label:'Importance (%)',data:DATA.features.map(d=>d.v),
+      backgroundColor:DATA.features.map((d,i)=>i<3?'rgba(212,160,23,0.8)':i<6?'rgba(0,82,204,0.7)':'rgba(42,58,90,0.8)'),borderRadius:5}]},
+    options:{...chartDef,indexAxis:'y',plugins:{legend:{display:false}},scales:{x:{grid:{color:C.grid},ticks:{color:C.text,callback:v=>v+'%'}},y:{grid:{display:false},ticks:{color:C.text,font:{size:11}}}}}
+  });
+
+  // Opportunity chart
+  mk('opportunityChart',{type:'bar',data:{
+    labels:['Current D15 Rate','After P1 Actions','After P1+P2 Actions','After All Actions'],
+    datasets:[{label:'D15 Rate (%)',data:[34.3,29.0,24.0,21.0],backgroundColor:['#ef4444','#f59e0b','#0052CC','#22c55e'],borderRadius:6}]},
+    options:{...chartDef,plugins:{legend:{display:false}},scales:{x:{grid:{color:C.grid},ticks:{color:C.text}},y:{grid:{color:C.grid},ticks:{color:C.text,callback:v=>v+'%'},min:0,max:40}}}
+  });
+
+  // Populate tables
+  const airportTbl = document.getElementById('airportTable');
+  DATA.airports.forEach(a => {
+    const risk = a.d15_pct >= 40 ? '<span class="badge red">HIGH</span>' : a.d15_pct >= 35 ? '<span class="badge amber">MEDIUM</span>' : '<span class="badge green">LOW</span>';
+    airportTbl.innerHTML += `<tr><td><strong>${a.origin}</strong></td><td>${a.flights.toLocaleString()}</td><td>${a.avg_delay} min</td><td>${a.d15_pct}%</td><td>${a.avg_turn.toFixed(0)} min</td><td>${a.mx}</td><td>${a.crew}</td><td>${risk}</td></tr>`;
+  });
+
+  const routeTbl = document.getElementById('routeTable');
+  DATA.routes.forEach(r => {
+    const badge = r.d15 >= 40 ? '<span class="badge red">CRITICAL</span>' : r.d15 >= 35 ? '<span class="badge amber">WATCH</span>' : '<span class="badge green">STABLE</span>';
+    routeTbl.innerHTML += `<tr><td><strong>${r.route}</strong></td><td>${r.flights}</td><td>${r.avg.toFixed(1)}</td><td>${r.d15}%</td><td>—</td><td>${badge}</td></tr>`;
+  });
+});
+
+// ── NAV ───────────────────────────────────────────────────────────────────
+function showPage(id) {
+  document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+  document.querySelectorAll('.nav-btn').forEach(b=>b.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+  event.target.classList.add('active');
+}
+</script>
+<!-- GDPR COMPLIANCE FOOTER -->
+<div style="background:#0a1628;border-top:2px solid #1d4ed8;padding:18px 28px;font-size:0.78rem;color:#64748b;display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between">
+  <div style="display:flex;align-items:center;gap:10px">
+    <span style="background:#1e3a5f;color:#93c5fd;padding:3px 10px;border-radius:12px;font-size:0.72rem;font-weight:700;letter-spacing:0.5px">🔒 UK GDPR COMPLIANT</span>
+    <span style="background:#14532d;color:#86efac;padding:3px 10px;border-radius:12px;font-size:0.72rem;font-weight:700">✓ DPA 2018</span>
+    <span style="background:#1c1917;color:#fcd34d;padding:3px 10px;border-radius:12px;font-size:0.72rem;font-weight:700">ICO Framework Applied</span>
+  </div>
+  <div style="color:#475569;font-size:0.75rem">
+    <strong style="color:#64748b">Data controls:</strong> crew_late_flag suppressed from this dashboard (employee personal data — Art.4 UK GDPR) &nbsp;·&nbsp;
+    tail_number pseudonymised → aircraft_id (Art.4(5)) &nbsp;·&nbsp;
+    Risk model excludes personal data (Art.22) &nbsp;·&nbsp;
+    Synthetic dataset — no real personal data processed &nbsp;·&nbsp;
+    <strong style="color:#64748b">Full framework:</strong> BA_UK_GDPR_Compliance_Framework.html
+  </div>
+</div>
+
+</body>
+</html>

@@ -1,0 +1,14 @@
+{
+  "total_flights": 5000,
+  "d15_rate": 34.3,
+  "d0_rate": 4.5,
+  "avg_delay": 21.2,
+  "avg_turn": 60.1,
+  "overrun_rate": 25.0,
+  "wx_share": 59.4,
+  "atc_share": 15.9,
+  "mx_share": 7.8,
+  "rdy_share": 11.2,
+  "cr_share": 5.8,
+  "auc": 0.799
+}

@@ -1,0 +1,4 @@
+origin,flights,avg_delay,d15_rate,d0_rate,avg_turn,mx_events,crew_late,overrun_ct,d15_pct
+LGW,1291,19.5,0.37,0.06,62.0,69,98,363,37.0
+LHR,3098,22.51,0.31,0.03,61.74,267,190,854,31.0
+MAN,611,18.04,0.46,0.08,48.02,53,28,31,46.0

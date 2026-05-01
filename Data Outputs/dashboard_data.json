@@ -1,0 +1,327 @@
+{
+  "stats": {
+    "total_flights": 5000,
+    "d15_rate": 34.3,
+    "d0_rate": 4.5,
+    "avg_delay": 21.2,
+    "avg_turn": 60.1,
+    "overrun_rate": 25.0,
+    "wx_share": 59.4,
+    "atc_share": 15.9,
+    "mx_share": 7.8,
+    "rdy_share": 11.2,
+    "cr_share": 5.8,
+    "auc": 0.799
+  },
+  "airports": [
+    {
+      "origin": "LGW",
+      "flights": 1291,
+      "avg_delay": 19.5,
+      "d15_pct": 37.0,
+      "avg_turn": 62.0,
+      "mx": 69,
+      "crew": 98
+    },
+    {
+      "origin": "LHR",
+      "flights": 3098,
+      "avg_delay": 22.51,
+      "d15_pct": 31.0,
+      "avg_turn": 61.74,
+      "mx": 267,
+      "crew": 190
+    },
+    {
+      "origin": "MAN",
+      "flights": 611,
+      "avg_delay": 18.04,
+      "d15_pct": 46.0,
+      "avg_turn": 48.02,
+      "mx": 53,
+      "crew": 28
+    }
+  ],
+  "routes": [
+    {
+      "route": "MAN\u2192CDG",
+      "flights": 611,
+      "avg_delay": 18.04,
+      "d15_pct": 46.0,
+      "avg_turn": 48.02
+    },
+    {
+      "route": "LGW\u2192JFK",
+      "flights": 631,
+      "avg_delay": 19.18,
+      "d15_pct": 39.0,
+      "avg_turn": 61.54
+    },
+    {
+      "route": "LGW\u2192DXB",
+      "flights": 660,
+      "avg_delay": 19.82,
+      "d15_pct": 37.0,
+      "avg_turn": 62.43
+    },
+    {
+      "route": "LHR\u2192MAD",
+      "flights": 617,
+      "avg_delay": 22.35,
+      "d15_pct": 34.0,
+      "avg_turn": 61.72
+    },
+    {
+      "route": "LHR\u2192BOS",
+      "flights": 616,
+      "avg_delay": 22.84,
+      "d15_pct": 31.0,
+      "avg_turn": 61.4
+    },
+    {
+      "route": "LHR\u2192JFK",
+      "flights": 630,
+      "avg_delay": 22.66,
+      "d15_pct": 30.0,
+      "avg_turn": 63.2
+    },
+    {
+      "route": "LHR\u2192DXB",
+      "flights": 614,
+      "avg_delay": 22.32,
+      "d15_pct": 29.0,
+      "avg_turn": 60.71
+    },
+    {
+      "route": "LHR\u2192CDG",
+      "flights": 621,
+      "avg_delay": 22.38,
+      "d15_pct": 28.0,
+      "avg_turn": 61.62
+    }
+  ],
+  "monthly": [
+    {
+      "month": 1,
+      "month_name": "Jan",
+      "flights": 368,
+      "avg_delay": 23.13,
+      "d15_pct": 30.0
+    },
+    {
+      "month": 2,
+      "month_name": "Feb",
+      "flights": 328,
+      "avg_delay": 20.4,
+      "d15_pct": 36.0
+    },
+    {
+      "month": 3,
+      "month_name": "Mar",
+      "flights": 360,
+      "avg_delay": 21.26,
+      "d15_pct": 34.0
+    },
+    {
+      "month": 4,
+      "month_name": "Apr",
+      "flights": 360,
+      "avg_delay": 20.3,
+      "d15_pct": 36.0
+    },
+    {
+      "month": 5,
+      "month_name": "May",
+      "flights": 431,
+      "avg_delay": 20.73,
+      "d15_pct": 35.0
+    },
+    {
+      "month": 6,
+      "month_name": "Jun",
+      "flights": 720,
+      "avg_delay": 22.64,
+      "d15_pct": 31.0
+    },
+    {
+      "month": 7,
+      "month_name": "Jul",
+      "flights": 728,
+      "avg_delay": 21.45,
+      "d15_pct": 33.0
+    },
+    {
+      "month": 8,
+      "month_name": "Aug",
+      "flights": 713,
+      "avg_delay": 21.09,
+      "d15_pct": 35.0
+    },
+    {
+      "month": 9,
+      "month_name": "Sep",
+      "flights": 719,
+      "avg_delay": 20.33,
+      "d15_pct": 37.0
+    },
+    {
+      "month": 10,
+      "month_name": "Oct",
+      "flights": 273,
+      "avg_delay": 19.3,
+      "d15_pct": 38.0
+    }
+  ],
+  "delay_codes": [
+    {
+      "primary_delay_code": "MX",
+      "flights": 389,
+      "avg_delay": 39.72,
+      "d15_pct": 2.0,
+      "share_pct": 7.8
+    },
+    {
+      "primary_delay_code": "CR",
+      "flights": 290,
+      "avg_delay": 33.24,
+      "d15_pct": 4.0,
+      "share_pct": 5.8
+    },
+    {
+      "primary_delay_code": "RDY",
+      "flights": 558,
+      "avg_delay": 24.92,
+      "d15_pct": 16.0,
+      "share_pct": 11.2
+    },
+    {
+      "primary_delay_code": "ATC",
+      "flights": 794,
+      "avg_delay": 23.99,
+      "d15_pct": 19.0,
+      "share_pct": 15.9
+    },
+    {
+      "primary_delay_code": "WX",
+      "flights": 2969,
+      "avg_delay": 16.13,
+      "d15_pct": 49.0,
+      "share_pct": 59.4
+    }
+  ],
+  "dow": [
+    {
+      "dow_name": "Mon",
+      "flights": 737,
+      "avg_delay": 20.61,
+      "d15_pct": 35.0,
+      "dow_order": 0
+    },
+    {
+      "dow_name": "Tue",
+      "flights": 693,
+      "avg_delay": 21.73,
+      "d15_pct": 32.0,
+      "dow_order": 1
+    },
+    {
+      "dow_name": "Wed",
+      "flights": 767,
+      "avg_delay": 21.67,
+      "d15_pct": 33.0,
+      "dow_order": 2
+    },
+    {
+      "dow_name": "Thu",
+      "flights": 697,
+      "avg_delay": 21.76,
+      "d15_pct": 32.0,
+      "dow_order": 3
+    },
+    {
+      "dow_name": "Fri",
+      "flights": 715,
+      "avg_delay": 21.0,
+      "d15_pct": 35.0,
+      "dow_order": 4
+    },
+    {
+      "dow_name": "Sat",
+      "flights": 697,
+      "avg_delay": 20.53,
+      "d15_pct": 37.0,
+      "dow_order": 5
+    },
+    {
+      "dow_name": "Sun",
+      "flights": 694,
+      "avg_delay": 21.0,
+      "d15_pct": 35.0,
+      "dow_order": 6
+    }
+  ],
+  "propagation": [
+    {
+      "inbound_prop": 0,
+      "flights": 3600,
+      "avg_delay": 18.966916666666666,
+      "d15_pct": 41.6
+    },
+    {
+      "inbound_prop": 1,
+      "flights": 1400,
+      "avg_delay": 26.89728571428571,
+      "d15_pct": 15.4
+    }
+  ],
+  "feature_importance": [
+    {
+      "feature": "airport_congestion_index",
+      "importance": 0.202
+    },
+    {
+      "feature": "inbound_delay_min",
+      "importance": 0.184
+    },
+    {
+      "feature": "turnaround_duration_min",
+      "importance": 0.121
+    },
+    {
+      "feature": "wind_kts",
+      "importance": 0.093
+    },
+    {
+      "feature": "rain_mm",
+      "importance": 0.09
+    },
+    {
+      "feature": "visibility_km",
+      "importance": 0.089
+    },
+    {
+      "feature": "maintenance_event_flag",
+      "importance": 0.052
+    },
+    {
+      "feature": "month",
+      "importance": 0.05
+    },
+    {
+      "feature": "dow",
+      "importance": 0.043
+    },
+    {
+      "feature": "crew_late_flag",
+      "importance": 0.036
+    },
+    {
+      "feature": "fog_flag",
+      "importance": 0.024
+    },
+    {
+      "feature": "storm_flag",
+      "importance": 0.017
+    }
+  ]
+}
